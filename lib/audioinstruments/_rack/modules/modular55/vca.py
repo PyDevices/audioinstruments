@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 """Modular55 VCA, inspired by the Moog 902: differential inputs and outputs, linear or exponential, fixed CV bias."""
 
+from ...core.graph import UNIT
 from ...core.jack import SignalType
 from ...core.module import Module
 from ...core.signal import add, copy_into, sub
@@ -48,3 +49,44 @@ class Modular55VCA(Module):
         neg = self.audio_out_neg.buffer
         neg[:] = 0.0
         neg -= self.audio_out_pos.buffer
+
+    # -- as graph nodes ----------------------------------------------------------------
+
+    def fragment(self, f):
+        """The difference of the inputs through a ``VCA`` node, its control the sum of the
+        three CVs and the fixed bias; the negative output is the positive one negated."""
+        import audiograph as ag
+
+        if not hasattr(ag, "VCA_CURVE"):
+            return False
+        self._ag = ag
+        self._fragment = f
+        pos = f.input(self.audio_in_pos)
+        neg = f.input(self.audio_in_neg)
+        if neg is not None:
+            audio = f.buffer()
+            node = f.add(ag.MIX, (pos, neg), audio)
+            f.set(node, 0, 1.0)
+            f.set(node, 1, -1.0)
+        else:
+            audio = pos
+        cv = f.buffer()
+        self._n_cv = f.add(
+            ag.MIX, (f.input(self.cv1_in), f.input(self.cv2_in), f.input(self.cv3_in)), cv
+        )
+        out = f.output(self.audio_out_pos) if self.audio_out_pos.cables else f.buffer()
+        self._n_vca = f.add(ag.VCA, (audio, cv, None), out)
+        f.set(self._n_vca, ag.VCA_SELECT, 0.0)
+        f.set(self._n_vca, ag.VCA_GAIN, 1.0)
+        if self.audio_out_neg.cables:
+            node = f.add(ag.MIX, (out,), f.output(self.audio_out_neg))
+            f.set(node, 0, -1.0)
+        f.bind(("fixed_cv", "mode"), self._graph_vca)
+
+    def _graph_vca(self):
+        p = self.params
+        f = self._fragment
+        ag = self._ag
+        f.set(self._n_cv, ag.MIX_OFFSET, max(0.0, p["fixed_cv"]) * UNIT)
+        curve = ag.VCA_EXPONENTIAL if p["mode"] >= 0.5 else ag.VCA_LINEAR
+        f.set(self._n_vca, ag.VCA_CURVE, curve)
