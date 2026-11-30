@@ -7,24 +7,35 @@
 Each `movement_NN()` builds a rack, patches it and returns it with its timed
 events, so the same patches drive the renders, the benchmark in
 tests/mpy/bench.py and anything else that wants a ready-made rack. With no
-options it plays live through the board's `board_config.pcm_out`; with `--wav`
-it writes each movement to a WAV file instead.
+options it plays live; with `--wav` it writes each movement to a WAV file too.
+
+On a board with the audio pump, each movement's rack is compiled to one graph
+that the pump renders on its own thread, so it keeps time while Python only
+fires the notes. A movement with a module that has no graph form in its patch
+can't be played that way: the run names the module and goes on to the next movement,
+and `--no-live --wav` renders it instead. Movements 1, 4 to 7, 9, 10 and 19
+play live on a board. On a desktop the rack renders in Python, into
+`board_config.pcm_out` when there is one.
 
 Needs: audioinstruments and audiodsp, on a desktop interpreter or a board.
 Start from the repository root. Live playback needs a `board_config` with
-`pcm_out`.
+`pcm_out`; on a board, firmware with `audiograph` and the audio pump.
 
 Run it:
 
     python examples/play_audio.py --no-live --wav       # all twenty into wav_exports/
     python examples/play_audio.py --no-live --wav 7     # one movement
-    python examples/play_audio.py                       # live, through board_config.pcm_out
+    python examples/play_audio.py                       # live
+    mcuctl run examples/play_audio.py                   # live on a board
 
-The run prints each movement's name and the WAV it wrote, and ends with the
-session's duration.
+The run prints each movement's name and the WAV it wrote, or on a board how
+long its music took to play and how many blocks the output starved, and ends
+with the session's duration.
 
-Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
-v1.30.0-preview built 2026-11-30. The live option has not been run.
+Tested on: CPython 3.12.3 (audiodsp 0.6.13) and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, with `--no-live --wav`; live on a
+Waveshare ESP32-P4-WIFI6-Touch-LCD-4B, OmniPython firmware
+v1.30.0-preview.322 with audioinstruments from this repository.
 """
 
 import gc
@@ -86,6 +97,7 @@ from audioinstruments._rack.core.signal import INT16_DTYPE, np  # noqa: E402
 SAMPLE_RATE = 48000
 BLOCK_SIZE = 64
 BLOCKS_PER_SECOND = SAMPLE_RATE / BLOCK_SIZE
+VOLUME = 90  # live output volume, 0 to 100
 
 
 # -- output ---------------------------------------------------------------------
@@ -690,10 +702,107 @@ def open_pcm():
         return None
     pcm = board_config.pcm_out(AudioFormat(SAMPLE_RATE, 2, 16), latency="low")
     pcm.open()
-    pcm.set_volume(90)
+    pcm.set_volume(VOLUME)
     pcm.mute(False)
     print("Live output: %s" % (pcm.format,))
     return pcm
+
+
+def can_pump():
+    """True when this build plays a sample on the audio pump and has ``audiograph``."""
+    try:
+        import audiograph  # noqa: F401
+        from audiodev import pump
+
+        return pump.on_board()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+class PumpShow:
+    """The movements on the board's audio output, each rack compiled to one graph
+    that the audio pump renders on its own thread. Python only fires the notes."""
+
+    def __init__(self, volume=VOLUME):
+        from audiodev import AudioFormat, pump
+        from boarddev import pcm_out
+
+        fmt = AudioFormat(SAMPLE_RATE, 2, 16)
+        transport = pcm_out(fmt)
+        while transport is not None and getattr(transport, "wire", None) is None:
+            transport = getattr(transport, "_inner", None)
+        if transport is None:
+            raise RuntimeError("no I2S output for the audio pump on this board")
+        self._pump = pump
+        self.driver = pump.BusioDriver(
+            transport.wire,
+            fmt,
+            power=getattr(transport, "audio_power", None),
+            volume=volume,
+            transport=transport,
+        )
+        self._compiled = self._previous = None
+        print("Live output: each movement's graph on the audio pump, %s" % (fmt,))
+
+    def play(self, rack, events, total_seconds):
+        """Play one movement; returns False, saying why, when its rack can't go on the pump."""
+        from audioinstruments._rack.core.graph import UNIT, compile_rack
+
+        compiled = compile_rack(rack, scale=27000.0 / UNIT)
+        if compiled.rack_side:
+            names = []
+            for module in compiled.rack_side:
+                if module.NAME not in names:
+                    names.append(module.NAME)
+            compiled.deinit()
+            print(
+                "  Not played: %s %s no graph form in this patch, and the Python rack is too"
+                " slow to play live here. --no-live --wav renders it."
+                % (", ".join(names), "has" if len(names) == 1 else "have")
+            )
+            return False
+        graph = compiled.attach()
+        # The same owner each time: the pump moves from one movement's graph to the next.
+        self._pump.owner().play(self, graph, driver=self.driver, raises=True)
+        # The last movement's graph stays referenced for a movement more, in case the
+        # output is still finishing a block of it.
+        if self._previous is not None:
+            self._previous.deinit()
+        self._previous = self._compiled
+        self._compiled = compiled
+        total_blocks = int(total_seconds * BLOCKS_PER_SECOND)
+        queue = sorted(events, key=lambda e: e[0]) if events else []
+        state = [0, 0]  # the blocks whose events have fired, the next event
+
+        def fire(frames):
+            state[0] += frames // BLOCK_SIZE
+            k = state[1]
+            while k < len(queue) and queue[k][0] < state[0]:
+                queue[k][1]()
+                k += 1
+            state[1] = k
+
+        starved = self.driver.starved()
+        started = ticks_ms()
+        played = 0
+        while played < total_blocks:
+            blocks = compiled.control(fire)
+            played += blocks
+            if not blocks:
+                sleep_ms(1)
+        took = ticks_diff(ticks_ms(), started) / 1000.0
+        print(
+            "  Played %.2f s of music in %.2f s, %d blocks starved"
+            % (total_blocks / BLOCKS_PER_SECOND, took, self.driver.starved() - starved)
+        )
+        return True
+
+    def close(self):
+        self._pump.owner().stop(self)
+        for compiled in (self._previous, self._compiled):
+            if compiled is not None:
+                compiled.deinit()
+        self._compiled = self._previous = None
 
 
 def run_showcase(argv):
@@ -710,8 +819,9 @@ def run_showcase(argv):
         elif arg.isdigit():
             target = int(arg)
 
-    pcm = open_pcm() if live else None
-    if pcm is None and wav_dir is None:
+    show = PumpShow() if live and can_pump() else None
+    pcm = open_pcm() if live and show is None else None
+    if pcm is None and show is None and wav_dir is None:
         print("No live output available; writing WAVs to wav_exports/")
         wav_dir = "wav_exports"
     if wav_dir:
@@ -721,13 +831,25 @@ def run_showcase(argv):
             pass
 
     started = ticks_ms()
-    for number in range(1, len(MOVEMENTS) + 1):
-        if target is not None and target != number:
-            continue
-        name, rack, events, seconds = build_movement(number)
-        print("\n--- Movement %d: %s ---" % (number, MOVEMENTS[number - 1][1]))
-        wav_path = "%s/movement_%02d_%s.wav" % (wav_dir, number, name) if wav_dir else None
-        stream_rack(rack, events, seconds, pcm=pcm, wav_path=wav_path)
+    try:
+        for number in range(1, len(MOVEMENTS) + 1):
+            if target is not None and target != number:
+                continue
+            name, rack, events, seconds = build_movement(number)
+            print("\n--- Movement %d: %s ---" % (number, MOVEMENTS[number - 1][1]))
+            wav_path = "%s/movement_%02d_%s.wav" % (wav_dir, number, name) if wav_dir else None
+            if show is None:
+                stream_rack(rack, events, seconds, pcm=pcm, wav_path=wav_path)
+                continue
+            if wav_path:
+                # the pump's graph plays and writes nothing: the rack renders the file
+                stream_rack(rack, events, seconds, wav_path=wav_path)
+                name, rack, events, seconds = build_movement(number)
+            show.play(rack, events, seconds)
+            gc.collect()
+    finally:
+        if show is not None:
+            show.close()
 
     if pcm is not None:
         try:

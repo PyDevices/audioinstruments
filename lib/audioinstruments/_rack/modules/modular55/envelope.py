@@ -36,3 +36,24 @@ class Modular55Envelope(Module):
         p = self.params
         self.env_core.set_times(p["t1"], p["t2"], p["es"], p["t3"])
         self.env_core.render(jack_signal(self.trigger_in), self.env_out.buffer)
+
+    # -- as graph nodes ----------------------------------------------------------------
+
+    def fragment(self, f):
+        """The envelope as an ``ENV`` node, the same one-pole stages as the core."""
+        import audiograph as ag
+
+        self._ag = ag
+        self._fragment = f
+        self._n_env = f.add(ag.ENV, (f.input(self.trigger_in),), f.output(self.env_out))
+        f.bind(("t1", "t2", "es", "t3"), self._graph_env)
+        f.on_reset(lambda: f.reset(self._n_env))
+
+    def _graph_env(self):
+        p = self.params
+        f = self._fragment
+        ag = self._ag
+        f.set(self._n_env, ag.ENV_ATTACK, p["t1"])
+        f.set(self._n_env, ag.ENV_DECAY, p["t2"])
+        f.set(self._n_env, ag.ENV_SUSTAIN, p["es"])
+        f.set(self._n_env, ag.ENV_RELEASE, p["t3"])

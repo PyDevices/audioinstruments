@@ -495,3 +495,113 @@ class MidiCVModule(Module):
             if live_k[i] != v:
                 self.knob_outs[i].buffer[:] = v
                 live_k[i] = v
+
+    # -- as graph controls -----------------------------------------------------------
+
+    def fragment(self, f):
+        """Every cabled jack as a control: one value a block, set from Python.
+
+        Each block's value is what ``process()`` leaves at the end of the block. The
+        glide moves a block at a time, and a pulse (``trig``, ``stop``, ``reset``,
+        ``clock`` and the pads) is a level for the blocks it covers, its share of
+        the block: a 2 ms trigger is one block high at a 64-frame block, then a
+        third of the next.
+        """
+        self._fragment = f
+        self._g_bend = self._pitch_bend * (self.params["bend_range"] / 12.0) * 0.1
+        values = (
+            (self.pitch_out, lambda: self._current_pitch + self._g_bend),
+            (self.note_out, lambda: self._current_pitch),
+            (self.pitch_hi_out, lambda: self._target_hi + self._g_bend),
+            (self.note_hi_out, lambda: self._target_hi),
+            (self.gate_out, lambda: 1.0 if self._gate_active else 0.0),
+            (self.legato_out, lambda: 1.0 if self._legato else 0.0),
+            (self.vel_out, lambda: self._velocity),
+            (self.bend_out, lambda: self._pitch_bend * 0.5),
+            (self.mod_out, lambda: self._mod_wheel),
+            (self.pedal_out, lambda: 1.0 if self._sustain_pedal else 0.0),
+            (self.run_out, lambda: 1.0 if self._is_running else 0.0),
+            (self.press_out, self._pressure),
+            (self.expr_out, lambda: self._expr),
+            (self.foot_out, lambda: self._foot),
+        )
+        self._g_values = [(f.control(jack, fn()), fn) for jack, fn in values if jack.cables]
+        knobs = []
+        for bank in range(3):
+            for i in range(8):
+                jack = self.knob_banks[bank][i]
+                if jack.cables:
+                    knobs.append((f.control(jack, 0.0), bank, i))
+        for i in range(8):
+            jack = self.knob_outs[i]
+            if jack.cables:
+                knobs.append((f.control(jack, 0.0), -1, i))
+        self._g_knobs = knobs
+        pulses = []
+        for jack, pulse in (
+            (self.trig_out, self._trig_pulse),
+            (self.stop_out, self._stop_pulse),
+            (self.reset_out, self._reset_pulse),
+            (self.clock_out, self._clock_pulse),
+        ):
+            if jack.cables:
+                pulses.append((f.control(jack, 0.0), pulse, -1))
+        for bank in range(3):
+            for i in range(8):
+                jack = self.pad_banks[bank][i]
+                if jack.cables:
+                    pulses.append((f.control(jack, 0.0), self._pad_pulses[bank][i], -1))
+        for i in range(8):
+            jack = self.pad_outs[i]
+            if jack.cables:
+                pulses.append((f.control(jack, 0.0), None, i))
+        self._g_pulses = pulses
+        # each pulse moves on once a block, however many jacks show it
+        advance = []
+        for _c, pulse, i in pulses:
+            group = [pulse] if pulse is not None else [b[i] for b in self._pad_pulses]
+            for one in group:
+                if one not in advance:
+                    advance.append(one)
+        self._g_advance = advance
+        f.before_run(self._graph_block)
+        f.on_reset(self.reset)
+
+    def _graph_block(self):
+        p = self.params
+        glide = p["glide"]
+        target = self._target_pitch
+        if glide > 0.001 and self._current_pitch != target:
+            frames = self.block_size * self._fragment.blocks
+            if frames:
+                coeff = math.exp(-1.0 / (glide * self.sample_rate * 0.1))
+                now = target + (self._current_pitch - target) * coeff**frames
+                self._current_pitch = target if abs(now - target) < 1e-7 else now
+        else:
+            self._current_pitch = target
+        self._g_bend = self._pitch_bend * (p["bend_range"] / 12.0) * 0.1
+        for c, fn in self._g_values:
+            v = fn()
+            if v != c.value:
+                c.set(v)
+        if self._g_knobs:
+            k_bank = int(p["knob_bank"]) % 3
+            for c, bank, i in self._g_knobs:
+                v = self._knob_values[k_bank if bank < 0 else bank][i]
+                if v != c.value:
+                    c.set(v)
+        if self._g_pulses:
+            n = self.block_size
+            p_bank = int(p["pad_bank"]) % 3
+            for c, pulse, i in self._g_pulses:
+                if pulse is None:
+                    pulse = self._pad_pulses[p_bank][i]
+                left = pulse.left
+                v = min(left, n) / n if left > 0 else 0.0
+                if v != c.value:
+                    c.set(v)
+            step = n * self._fragment.blocks
+            if step:
+                for pulse in self._g_advance:
+                    if pulse.left > 0:
+                        pulse.left = pulse.left - step if pulse.left > step else 0

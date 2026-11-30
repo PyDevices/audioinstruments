@@ -20,6 +20,10 @@ blocks. The five-second line then says how many bytes the output was short of
 (`starved`, after the first second's priming, which is shown on its own), what
 the pump spends on a block, and how long a turn of this loop took.
 
+On a chip in `BOARD_VOICES` the pump plays at most that chip's figure of voices
+(three on an ESP32-P4), since every voice costs the pump's thread render time.
+`--voices` sets the count yourself.
+
 Needs: audioinstruments, audiodsp, hmilink and numpy, on desktop CPython or
 MicroPython. Live audio needs a `board_config` with `pcm_out`; `--screen` also
 needs lvgl. On a board, firmware built with those modules, and the `examples`
@@ -32,13 +36,13 @@ Run it:
     micropython examples/hmi_instrument.py --pump --patch-every 30 --seconds 1800
     mcuctl run examples/hmi_instrument.py             # on a board, with its screen
 
-Tested on: CPython 3.12.3 (omnipython 0.8.1) and the unix MicroPython port,
-v1.30.0-preview built 2026-11-30, each with
-`--no-live --no-screen --seconds 6`, and the MicroPython port with `--screen`
-under SDL's dummy video driver. On a Waveshare ESP32-P4-WIFI6-Touch-LCD-4B
-with OmniPython firmware v1.30.0-preview.322, live on the pump with its
-screen: with `--voices 3` it played 40 seconds with one 13 ms gap; at the
-Poly6's six voices it fell about 5 seconds short in 40.
+Tested on: CPython 3.12.3 (audiodsp 0.6.13, hmilink from source) and the unix
+MicroPython port, v1.30.0-preview built 2026-11-30, each with `--no-live
+--no-screen --seconds 6`, and the MicroPython port with `--screen` under SDL's
+dummy video driver; and on a Waveshare ESP32-P4-WIFI6-Touch-LCD-4B, OmniPython
+firmware v1.30.0-preview.322 with audioinstruments from this repository, on the
+audio pump for 40 s each: at three voices of the Poly6 it was short 704 bytes
+once, at the start, and at four and six it starved throughout.
 """
 
 import gc
@@ -74,7 +78,12 @@ except ImportError:  # CPython
 DEMO = "poly6_demo"  # the demo module whose phrase plays
 PORT = 9000  # the TCP port the panels connect to
 SECONDS = 0  # how long to run; 0 runs until stopped
-VOICES = None  # the instrument's own count unless set; a P4 holds the Poly6 at two or three
+VOICES = None  # the instrument's own count, or the board's figure below, unless set
+# Voices the audio pump keeps up with, by chip, measured with the default demo. On a
+# chip named here a pumped instrument plays at most this many (a drum kit keeps all its
+# sounds); elsewhere it has its own count, and `--voices` cuts it when the five-second
+# line shows it starving.
+BOARD_VOICES = (("ESP32P4", 3),)
 TELEMETRY_HZ = 20  # a board's screen redraws on every telemetry frame; 5 is kind to it
 PATCH_EVERY = 0  # seconds between patch changes on top of the phrase's own
 VOLUME = 90  # live output volume, 0 to 100
@@ -129,6 +138,15 @@ def parse(argv):
         elif arg == "--volume":
             opts["volume"] = int(next(it))
     return opts
+
+
+def board_voices():
+    """This chip's figure from BOARD_VOICES, or None."""
+    machine = getattr(sys.implementation, "_machine", "").replace("-", "").upper()
+    for chip, voices in BOARD_VOICES:
+        if chip in machine:
+            return voices
+    return None
 
 
 def phrase(demo):
@@ -365,6 +383,13 @@ def main(argv):
         inst = adapter.create(
             rate, voice=voice, output="pull" if on_cpython else "ring", ring_blocks=2, **extra
         )
+    fit = board_voices() if opts["pump"] and not opts["voices"] else None
+    if fit is not None and inst.voices > fit:
+        try:
+            inst.voices = fit
+            print("voices: %d, this chip's figure (--voices changes it)" % fit)
+        except ValueError:  # a drum kit's voices are its sounds
+            pass
     events, length = phrase(demo)
     pcm = open_pcm(rate) if opts["live"] and not opts["pump"] else None
     wav = None

@@ -6,7 +6,7 @@
 from ...core.jack import SignalType
 from ...core.module import Module
 from ...core.signal import add, copy_into
-from ...dsp.ladder import LadderCore
+from ...dsp.ladder import PRESETS, LadderCore
 
 RANGE_HZ = (250.0, 1000.0, 4000.0)
 
@@ -53,3 +53,40 @@ class Modular55LowPass(Module):
             resonance=p["regen"],
             drive=p["drive"],
         )
+
+    # -- as graph nodes ----------------------------------------------------------------
+
+    def fragment(self, f):
+        """The ladder as a ``LADDER`` node, set as the core sets its audioladder node: the
+        drive doubled into the loop and the output halved on the way back."""
+        import audiograph as ag
+
+        self._ag = ag
+        self._fragment = f
+        cvs = [f.input(j) for j in (self.cv1_in, self.cv2_in, self.cv3_in)]
+        fed = [b for b in cvs if b is not None]
+        if len(fed) > 1:
+            cv = f.buffer()
+            f.add(ag.MIX, cvs, cv)
+        else:
+            cv = fed[0] if fed else None
+        b_lad = f.buffer()
+        self._n_ladder = f.add(ag.LADDER, (f.input(self.audio_in), cv), b_lad)
+        f.set(self._n_ladder, ag.LADDER_POLES, 4.0)
+        f.set(self._n_ladder, ag.LADDER_PASSBAND_COMP, 0.0)
+        f.set(self._n_ladder, ag.LADDER_CUTOFF_OCTAVES, 20.0)
+        self._n_out = f.add(ag.MIX, (b_lad,), f.output(self.audio_out))
+        f.set(self._n_out, 0, 0.5)
+        f.bind(("fixed_cv", "regen", "range", "drive"), self._graph_ladder)
+        f.on_reset(lambda: f.reset(self._n_ladder))
+
+    def _graph_ladder(self):
+        p = self.params
+        f = self._fragment
+        ag = self._ag
+        k_scale, min_hz = PRESETS["transistor"][:2]
+        fc = RANGE_HZ[int(p["range"]) % 3] * (2.0 ** p["fixed_cv"])
+        fc = max(min_hz, min(fc, self.sample_rate * 0.45))
+        f.set(self._n_ladder, ag.LADDER_CUTOFF_HZ, fc)
+        f.set(self._n_ladder, ag.LADDER_RESONANCE, p["regen"] * k_scale)
+        f.set(self._n_ladder, ag.LADDER_DRIVE, p["drive"] * 2.0)
