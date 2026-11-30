@@ -14,8 +14,9 @@ on a virtual rack, rendered a block at a time on audiodsp.
 - Live output with the block deadline measured: the conversion to PCM and the
   device write in `examples/play_audio.py`, timed against the block budget
   and written up in `docs/how-it-works/performance.md`.
-- `examples/hmi_board.py` on the audio pump, as `examples/hmi_instrument.py
-  --pump` already plays, so a busy screen doesn't eat the audio's time.
+- Every movement of `examples/play_audio.py` live on a board. Twelve of its
+  twenty use modules with no graph form yet (the Modular100 set, Semi32,
+  DrumSynth, GranularProcessor and others), so they render only to a WAV.
 
 ## Sound
 
