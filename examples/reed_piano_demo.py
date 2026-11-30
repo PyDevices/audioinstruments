@@ -13,15 +13,17 @@ where appropriate.
 The WAV in wav_exports/reed_piano_demo.wav is the result: listen to it. The run
 ends with "result: ok" when every section passes its checks.
 
-Needs: audioinstruments, audiodsp and numpy, on desktop CPython. It does not
-run on MicroPython yet: the instrument's output there is not a source the WAV
-loop can read. Run it from the repository root, where `lib` and `examples` sit.
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
 
 Run it:
 
     python examples/reed_piano_demo.py
+    micropython examples/reed_piano_demo.py
 
-Tested on: CPython 3.12.3 (audiodsp 0.6.17).
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30.
 """
 
 import array
@@ -35,7 +37,7 @@ if "lib" not in sys.path:
 
 import audiocore
 import audioinstruments._rack.adapter as adapter
-from demo_check import Audible, section_ok
+from demo_check import Audible, in_order, section_ok
 
 # Change these to match your setup.
 RATE = 48000
@@ -450,8 +452,7 @@ class Meter:
         self.sum_l = self.sum_r = self.sum_ll = self.sum_rr = self.sum_lr = 0.0
 
     def feed(self, pcm_bytes):
-        data = array.array("h")
-        data.frombytes(pcm_bytes)
+        data = array.array("h", pcm_bytes)
         n_stereo = len(data) // 2
         for i in range(n_stereo):
             s_l = data[2 * i]
@@ -492,7 +493,10 @@ class Meter:
 
 
 def render(sections, wav_file=None):
-    inst = adapter.create(RATE, voice="reed_piano", output="pull")
+    on_cpython = sys.implementation.name == "cpython"
+    inst = adapter.create(
+        RATE, voice="reed_piano", output="pull" if on_cpython else "ring", ring_blocks=2
+    )
     timeline = []
     t_now = 0.0
     meters = []
@@ -507,7 +511,7 @@ def render(sections, wav_file=None):
         timeline.extend(evs)
         t_now += dur
 
-    timeline.sort(key=lambda e: e[0])
+    timeline = in_order(timeline, lambda e: e[0])
     total_frames = int(math.ceil(t_now * RATE / BUFFER)) * BUFFER
     if wav_file is not None:
         write_wav_header(wav_file, total_frames * 4)

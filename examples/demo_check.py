@@ -179,19 +179,34 @@ def feed_sections(pcm, first, bounds, sections):
             section.feed(pcm[(lo - first) * 4 : (hi - first) * 4])
 
 
+def in_order(events, key=lambda event: event[0]):
+    """``events`` sorted by ``key``, keeping events with the same key in the order written.
+
+    MicroPython's ``list.sort`` is not stable, so a patch change and a macro
+    written for the same moment could otherwise swap there, and the section
+    would sound different from the CPython render.
+    """
+    keyed = [(key(event), i) for i, event in enumerate(events)]
+    keyed.sort()
+    return [events[i] for _, i in keyed]
+
+
 def open_wav(path, rate, nbytes):
     """Open ``path`` for writing with a WAV header for ``nbytes`` of stereo int16, or None.
 
-    The demos stream into it a buffer at a time: a whole render does not fit
-    MicroPython's default heap.
+    The folder ``path`` names is made if it is missing. The demos stream into
+    the file a buffer at a time: a whole render does not fit MicroPython's
+    default heap.
     """
     try:
         import os
 
-        try:
-            os.mkdir("wav_exports")
-        except OSError:
-            pass
+        folder = path.rsplit("/", 1)[0] if "/" in path else ""
+        if folder:
+            try:
+                os.mkdir(folder)
+            except OSError:
+                pass
         f = open(path, "wb")  # noqa: SIM115 (the caller closes it)
     except OSError as exc:
         print("no wav written:", exc)

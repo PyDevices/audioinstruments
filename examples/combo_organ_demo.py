@@ -14,20 +14,20 @@ shares.
 The WAV in wav_exports/combo_organ_demo.wav is the result: listen to it. The
 run ends with "result: ok" when every section passes its checks.
 
-Needs: audioinstruments, audiodsp and numpy, on desktop CPython. It does not
-run on MicroPython yet: the instrument's output there is not a source the WAV
-loop can read. Run it from the repository root, where `lib` and `examples` sit.
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
 
 Run it:
 
     python examples/combo_organ_demo.py
+    micropython examples/combo_organ_demo.py
 
-Tested on: CPython 3.12.3 (audiodsp 0.6.17).
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30.
 """
 
 import math
-import os
-import struct
 import sys
 
 if "lib" not in sys.path:
@@ -37,9 +37,10 @@ if "examples" not in sys.path:
 
 import audiocore
 import audioinstruments._rack.adapter as adapter
-from demo_check import section_ok, shares
+from demo_check import Section, feed_sections, in_order, open_wav, section_ok
 
 # Change these to match your setup.
+WAV_PATH = "wav_exports/combo_organ_demo.wav"
 RATE = 48000
 BUFFER = 256
 CLIP = 27000
@@ -201,7 +202,14 @@ SECTIONS = (
 
 
 def render(sections):
-    inst = adapter.create(RATE, voice="combo_organ", output="pull", engine="rack")
+    on_cpython = sys.implementation.name == "cpython"
+    inst = adapter.create(
+        RATE,
+        voice="combo_organ",
+        output="pull" if on_cpython else "ring",
+        ring_blocks=2,
+        engine="rack",
+    )
     events = []
     starts = []
     t = 0.0
@@ -210,16 +218,21 @@ def render(sections):
         starts.append((name, t))
         evs, t = builder(t)
         events.extend(evs)
-    events.sort(key=lambda e: (e[0], 0 if e[1] == "off" else (1 if e[1] == "patch" else 2)))
+    events = in_order(
+        events, lambda e: (e[0], 0 if e[1] == "off" else (1 if e[1] == "patch" else 2))
+    )
 
     total_frames = int(math.ceil(t * RATE))
     total_buffers = int(math.ceil(total_frames / BUFFER))
 
-    pcm = bytearray()
     frame = 0
     ev_idx = 0
     section_frames = [int(round(s * RATE)) for _, s in starts]
     starts_frames = [(name, s, sf) for (name, s), sf in zip(starts, section_frames)]
+    frames = total_buffers * BUFFER
+    bounds = section_frames + [frames]
+    meters = [Section(RATE, CLIP) for _ in starts]
+    wav = open_wav(WAV_PATH, RATE, frames * 4)
 
     for _ in range(total_buffers):
         now = frame / RATE
@@ -234,91 +247,37 @@ def render(sections):
                 if a == 3:  # Reedy Lead: enable bass section
                     inst.patch.set_control(inst.voice_pool, "bass", True)
             ev_idx += 1
+        inst.fill()
         _, data = audiocore.get_buffer(inst.output)
-        pcm.extend(bytes(data))
+        data = bytes(data)
+        if wav is not None:
+            wav.write(data)
+        feed_sections(data, frame, bounds, meters)
         frame += BUFFER
 
     stolen = inst.voice_pool.stolen
     inst.deinit()
-    return pcm, starts_frames, stolen
-
-
-def stats(pcm, start_frame, end_frame):
-    clipped = 0
-    peak = 0
-    sll = 0
-    srr = 0
-    n = max(1, end_frame - start_frame)
-    for f in range(start_frame, end_frame):
-        off = f * 4
-        if off + 4 > len(pcm):
-            break
-        left, right = struct.unpack_from("<hh", pcm, off)
-        al = abs(left)
-        ar = abs(right)
-        if al > peak:
-            peak = al
-        if ar > peak:
-            peak = ar
-        if al >= CLIP:
-            clipped += 1
-        if ar >= CLIP:
-            clipped += 1
-        sll += left * left
-        srr += right * right
-    rms = ((sll + srr) / (2 * n)) ** 0.5
-    return peak, rms, clipped
-
-
-def write_wav(path, pcm):
-    with open(path, "wb") as f:
-        f.write(
-            struct.pack(
-                "<4sI4s4sIHHIIHH4sI",
-                b"RIFF",
-                36 + len(pcm),
-                b"WAVE",
-                b"fmt ",
-                16,
-                1,
-                2,
-                RATE,
-                RATE * 4,
-                4,
-                16,
-                b"data",
-                len(pcm),
-            )
-        )
-        f.write(pcm)
+    if wav is not None:
+        wav.close()
+        print("wrote %s (%.1f s)" % (WAV_PATH, frames / RATE))
+    return meters, starts_frames, stolen, frames
 
 
 def main():
-    pcm, starts, stolen = render(SECTIONS)
-    try:
-        try:
-            os.mkdir("wav_exports")
-        except OSError:
-            pass
-        write_wav("wav_exports/combo_organ_demo.wav", pcm)
-        print("wrote wav_exports/combo_organ_demo.wav (%.1f s)" % (len(pcm) / 4 / RATE))
-    except OSError as exc:
-        print("no wav written:", exc)
-
-    frames = len(pcm) // 4
-    total_time = len(pcm) / 4 / RATE
+    meters, starts, stolen, frames = render(SECTIONS)
+    total_time = frames / RATE
     ok = 58.0 <= total_time <= 65.0
-    bounds = [s for _, _, s in starts] + [frames]
 
     print("\nstart       section            peak    rms  clipped   <40Hz  >120Hz")
     rms_values = []
-    for i, (name, t_sec, start) in enumerate(starts):
+    for i, (name, t_sec, _) in enumerate(starts):
         m = int(t_sec) // 60
         s = t_sec - m * 60
         time_str = "%d:%02d" % (m, int(round(s)))
-        peak, rms_val, clipped = stats(pcm, start, bounds[i + 1])
+        meter = meters[i]
+        peak, rms_val, clipped = meter.peak, meter.rms(), meter.clipped
         rms_values.append(rms_val)
-        audible, upper = shares(pcm, start, bounds[i + 1], RATE)
+        audible, upper = meter.share(), meter.upper_share()
         sub40 = 1.0 - audible
         print(
             "%-11s %-16s %6d %6.0f %8d %6.1f%% %6.1f%%"
