@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play an instrument demo's phrase live, with its panels open to a browser.
+"""Play an instrument demo live, with its panels open to a browser.
 
 The demo module (`poly6_demo` by default) supplies the instrument's name and
 its sections: real patches in audible ranges, the same phrase
@@ -32,7 +32,13 @@ Run it:
     micropython examples/hmi_instrument.py --pump --patch-every 30 --seconds 1800
     mcuctl run examples/hmi_instrument.py             # on a board, with its screen
 
-Tested on: CPython 3.12.3 (omnipython 0.8.1) and the unix MicroPython port, v1.30.0-preview built 2026-11-30, each with `--no-live --no-screen --seconds 6`, and the MicroPython port with `--screen` under SDL's dummy video driver. Live audio, `--pump` and a board have not been run.
+Tested on: CPython 3.12.3 (omnipython 0.8.1) and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, each with
+`--no-live --no-screen --seconds 6`, and the MicroPython port with `--screen`
+under SDL's dummy video driver. On a Waveshare ESP32-P4-WIFI6-Touch-LCD-4B
+with OmniPython firmware v1.30.0-preview.322, live on the pump with its
+screen: with `--voices 3` it played 40 seconds with one 13 ms gap; at the
+Poly6's six voices it fell about 5 seconds short in 40.
 """
 
 import gc
