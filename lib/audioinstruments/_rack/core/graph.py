@@ -352,6 +352,9 @@ class Fragment:
         node = graph.add(kind, self.group if group is None else group, inputs, output, arg)
         self.nodes.append(node)
         self.kinds.append(kind)
+        c = self._c
+        if kind == c._ladder and c.filter_oversample is not None:
+            graph.set(node, c._ladder_oversample, float(c.filter_oversample))
         return node
 
     def set(self, node, index, value):
@@ -617,6 +620,11 @@ class CompiledRack:
 
         self._const = ag.CONST
         self._out = ag.OUT
+        self._ladder = ag.LADDER
+        self._ladder_oversample = ag.LADDER_OVERSAMPLE
+        # Set on the rack by Instrument.filter_oversample; None leaves every
+        # ladder at its own default, and the graph gets no call for it.
+        self.filter_oversample = getattr(rack, "filter_oversample", None)
         size = rack.block_size
         self._tmp = create_buffer(size)
         self._i16 = create_int16_buffer(size)
@@ -1281,6 +1289,14 @@ class CompiledRack:
             self.commit()
 
     # -- changing the patch while it plays --------------------------------------------------
+
+    def set_filter_oversample(self, factor):
+        """Run every ladder filter in the graph at ``factor`` times the sample rate (1 or 2)."""
+        self.filter_oversample = factor
+        for f in self.fragments:
+            for node, kind in zip(f.nodes, f.kinds):
+                if kind == self._ladder:
+                    f.set(node, self._ladder_oversample, float(factor))
 
     def recompile(self, groups=(), carry=True):
         """The rack as it stands now, compiled beside this graph; returns the new ``CompiledRack``.

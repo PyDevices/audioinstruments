@@ -211,6 +211,11 @@ class Instrument:
     @voices.setter
     def voices(self, count: int) -> None: ...
     @property
+    def filter_oversample(self) -> int:
+        """How many times a sample the voices' ladder filters run: 2, as built, or 1."""
+    @filter_oversample.setter
+    def filter_oversample(self, factor: int) -> None: ...
+    @property
     def priority(self) -> str:
         """Which held key sounds on a monophonic instrument (``"last"``, ``"low"``, ``"high"``, ``"duo"``)."""
     @priority.setter
