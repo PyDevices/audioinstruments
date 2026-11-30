@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play an instrument demo's phrase live, with its panels open to a browser.
+"""Play an instrument demo live, with its panels open to a browser.
 
 The demo module (`poly6_demo` by default) supplies the instrument's name and
 its sections: real patches in audible ranges, the same phrase

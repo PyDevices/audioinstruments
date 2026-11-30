@@ -18,7 +18,7 @@ struck again every `RESTRIKE` buffers so that short sounds keep sounding
 through the measure.
 
 Needs: audioinstruments and audiodsp, on a desktop interpreter or a board.
-Run it from the repository root.
+Start from the repository root.
 
 Run it:
 

@@ -2,11 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Render chords through the polyphonic adapter and check the steals for clicks.
-
-    python examples/poly_render.py [voice]        # CPython
-    micropython examples/poly_render.py [voice]   # MicroPython
-    python examples/poly_render.py mono_one --no-fade   # plant the fault
+"""Render chords through the polyphonic adapter and check for clicks.
 
 It plays four six-note chords on a four-voice instrument, so every chord
 steals voices, and an overlapping phrase on a one-voice instrument, where
@@ -30,7 +26,20 @@ a ``latency_samples`` has its steals looked for that much later.
 
 ``--no-fade`` replaces the voice's one-block fades with a hard cut and a
 hard start, the way a plain allocator steals, and shows the check sees the
-click.
+click. A run ends with ``result: no clicks`` when the steals are as smooth
+as the rest of the music.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter. Start from
+the repository root.
+
+Run it:
+
+    python examples/poly_render.py [voice]        # CPython
+    micropython examples/poly_render.py [voice]   # MicroPython
+    python examples/poly_render.py mono_one --no-fade   # plant the fault
+
+Tested on: CPython 3.12.3 and the unix MicroPython port,
+v1.30.0-preview.322 built 2026-11-30, with the default `mono_one` voice.
 """
 
 import array

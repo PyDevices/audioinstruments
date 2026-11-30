@@ -11,7 +11,7 @@ options it plays live through the board's `board_config.pcm_out`; with `--wav`
 it writes each movement to a WAV file instead.
 
 Needs: audioinstruments and audiodsp, on a desktop interpreter or a board.
-Run it from the repository root. Live playback needs a `board_config` with
+Start from the repository root. Live playback needs a `board_config` with
 `pcm_out`.
 
 Run it:
