@@ -1,31 +1,38 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play an instrument demo's phrase, live, with its patches and knobs open to panels.
+"""Play an instrument demo's phrase live, with its panels open to a browser.
 
-    micropython examples/hmi_instrument.py                      # poly6, port 9000, live audio
-    python examples/hmi_instrument.py --demo poly106_demo --no-live --seconds 60 --screen
-    mcuctl run examples/hmi_instrument.py -d COM55               # on a board, with its screen
+The demo module (`poly6_demo` by default) supplies the instrument's name and
+its sections: real patches in audible ranges, the same phrase
+`examples/<demo>.py` renders and checks. They loop here. The instrument is an
+`hmilink` model (`audioinstruments._rack.hmi.InstrumentModel`): a panel
+changes the patch, moves the macros, turns the knobs inside the voices, plugs
+and unplugs cables, and every other panel follows. A phone or a desktop browser
+opens `http://<host>:9000/`. Every five seconds a line says what a buffer costs.
+
+With `--pump` (the default on a board that has the audio pump) the instrument's
+graph is the sample the pump plays: it renders on the pump's own thread, and
+this loop only takes turns at the Python side (notes, modulation, voices
+parking) with `inst.fill()`. A turn has no deadline of its own, so the screen
+and the links can take their time; what the pump needs is a turn every few
+blocks. The five-second line then says how many bytes the output was short of
+(`starved`, after the first second's priming, which is shown on its own), what
+the pump spends on a block, and how long a turn of this loop took.
+
+Needs: audioinstruments, audiodsp, hmilink and numpy, on desktop CPython or
+MicroPython. Live audio needs a `board_config` with `pcm_out`; `--screen` also
+needs lvgl. On a board, firmware built with those modules, and the `examples`
+folder's `rackview` copied to `/lib`. Run it from the repository root.
+
+Run it:
+
+    python examples/hmi_instrument.py --demo poly106_demo --no-live --seconds 60
+    micropython examples/hmi_instrument.py            # poly6, port 9000, live audio
     micropython examples/hmi_instrument.py --pump --patch-every 30 --seconds 1800
+    mcuctl run examples/hmi_instrument.py             # on a board, with its screen
 
-The demo module (``poly6_demo`` by default) supplies the instrument's name
-and its sections: real patches in audible ranges, the same phrase
-``examples/<demo>.py`` renders and checks. They loop here. The instrument
-is an ``hmilink`` model (``audioinstruments._rack.hmi.InstrumentModel``): a panel changes
-the patch, moves the macros, turns the knobs inside the voices, plugs and
-unplugs cables, and every other panel follows. A phone opens
-http://<host>:9000/.
-
-Every five seconds a line says what a buffer costs.
-
-With ``--pump`` (the default on a board that has the audio pump) the
-instrument's graph is the sample the pump plays: it renders on the pump's own
-thread, and this loop only takes turns at the Python side (notes, modulation,
-voices parking) with ``inst.fill()``. A turn has no deadline of its own, so the
-screen and the links can take their time; what the pump needs is a turn every
-few blocks. The five-second line then says how many bytes the output was short
-of (``starved``, after the first second's priming, which is shown on its own),
-what the pump spends on a block, and how long a turn of this loop took.
+Tested on: CPython 3.12.3 (omnipython 0.8.1) and the unix MicroPython port, v1.30.0-preview built 2026-11-30, each with `--no-live --no-screen --seconds 6`, and the MicroPython port with `--screen` under SDL's dummy video driver. Live audio, `--pump` and a board have not been run.
 """
 
 import gc
@@ -57,24 +64,33 @@ except ImportError:  # CPython
         time.sleep(ms / 1000.0)
 
 
+# Change these to match your setup.
+DEMO = "poly6_demo"  # the demo module whose phrase plays
+PORT = 9000  # the TCP port the panels connect to
+SECONDS = 0  # how long to run; 0 runs until stopped
+VOICES = None  # the instrument's own count unless set; a P4 holds the Poly6 at two or three
+TELEMETRY_HZ = 20  # a board's screen redraws on every telemetry frame; 5 is kind to it
+PATCH_EVERY = 0  # seconds between patch changes on top of the phrase's own
+VOLUME = 90  # live output volume, 0 to 100
 BLOCK = 128  # frames the graph renders a pull at
+
 ON_BOARD = sys.platform not in ("linux", "win32", "darwin")
 
 
 def parse(argv):
     opts = {
-        "demo": "poly6_demo",
-        "port": 9000,
+        "demo": DEMO,
+        "port": PORT,
         "live": True,
-        "seconds": 0,
+        "seconds": SECONDS,
         "screen": ON_BOARD,
         "page": "/lib/rackview/index.html" if ON_BOARD else "examples/rackview/index.html",
         "wav": None,
-        "voices": None,  # the instrument's own count unless said; a P4 holds the Poly6 at two or three
-        "telemetry_hz": 20,  # a board's screen redraws on every telemetry frame; 5 is kind to it
+        "voices": VOICES,
+        "telemetry_hz": TELEMETRY_HZ,
         "pump": None,  # the graph on the audio pump; on by default where there is one
-        "patch_every": 0,  # seconds between patch changes on top of the phrase's own
-        "volume": 90,
+        "patch_every": PATCH_EVERY,
+        "volume": VOLUME,
     }
     it = iter(argv)
     for arg in it:

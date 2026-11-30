@@ -1,12 +1,26 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the Clavichord: classic funk riff, brilliant lead, warm chords, out-of-phase, muted plucks, and auto-wah.
+"""Play the Clavichord through six sections.
 
-    python examples/clavichord_demo.py        # writes wav_exports/clavichord_demo.wav
+The sections are a classic funk riff, a brilliant lead, warm chords, out-of-
+phase, muted plucks and auto-wah.
 
 One ten-voice instrument plays the piece across about 70 seconds and changes
 patch between sections, as a clav player would play live.
+
+The WAV in wav_exports/clavichord_demo.wav is the result: listen to it. The run
+ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments, audiodsp and numpy, on desktop CPython. It does not
+run on MicroPython yet: the instrument's output there is not a source the WAV
+loop can read. Run it from the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/clavichord_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17).
 """
 
 import math
@@ -21,6 +35,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import Audible, section_ok
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

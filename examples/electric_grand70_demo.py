@@ -1,13 +1,29 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the ElectricGrand70: stage grand, bright rock, ballad, chorused and tremolo.
+"""Play the ElectricGrand70 through five sections.
 
-    python examples/electric_grand70_demo.py   # writes wav_exports/electric_grand70_demo.wav
+The sections are stage grand, bright rock, ballad, chorused and tremolo.
 
 One ten-voice instrument plays the whole piece across ~70 seconds and changes
-patch between sections, as an electric grand player would play live with sustain
-pedal where appropriate.
+patch between sections, as an electric grand player would play live with
+sustain pedal where appropriate.
+
+The WAV in wav_exports/electric_grand70_demo.wav is the result: listen to it.
+The run ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/electric_grand70_demo.py
+    micropython examples/electric_grand70_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import math
@@ -22,6 +38,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import Audible, section_ok
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

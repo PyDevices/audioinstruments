@@ -2,24 +2,35 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""How much of real time a polyphonic instrument takes.
+"""Measure how much of real time a polyphonic instrument takes.
 
-    python examples/poly_bench.py [voice] [voices]       # CPython
-    micropython examples/poly_bench.py [voice] [voices]  # MicroPython
+`voices` is how many voices the instrument is built with; without it, the
+instrument's own default (8, 6 for `poly106`, or 1 for `mono101`). For 0, 1, 2,
+4 and that many held notes it renders buffers the way the instrument's output
+does and prints the cost of a buffer and the real-time factor: the seconds of
+audio made per second of work, so 1.0 is the edge and 2.0 leaves half the
+processor free. The 0 row is the rack with nothing playing. It runs at the
+rack's 64-frame block, at the adapter's default 128 and at 256.
 
-``voices`` is how many the instrument is built with; without it, the
-instrument's own default (8, 6 for ``poly106``, or 1 for ``mono101``). For 0,
-1, 2, 4 and that many held notes it renders buffers the way the instrument's
-output does and prints the cost of a buffer and the real-time factor: the
-seconds of audio made per second of work, so 1.0 is the edge and 2.0 leaves
-half the processor free. The 0 row is the rack with nothing playing. It runs
-at the rack's 64-frame block, at the adapter's default 128 and at 256.
+A drum kit (an instrument with `pads`) is struck rather than held: "held" is
+how many of its sounds are struck at once, each on its own pad, and they are
+struck again every `RESTRIKE` buffers so that short sounds keep sounding
+through the measure.
 
-A drum kit (an instrument with ``pads``) is struck rather than held: "held"
-is how many of its sounds are struck at once, each on its own pad, and they
-are struck again every ``RESTRIKE`` buffers so that short sounds keep
-sounding through the measure. That is the kit at its busiest: every sound
-it has, ringing together, retriggered about every 85 ms.
+Needs: audioinstruments and audiodsp, on a desktop interpreter or a board.
+Run it from the repository root.
+
+Run it:
+
+    python examples/poly_bench.py [voice] [voices]
+    micropython examples/poly_bench.py [voice] [voices]
+
+The run prints a table with one row for each block size and number of held
+notes.
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import sys
@@ -44,6 +55,7 @@ except AttributeError:  # MicroPython
         return time.ticks_diff(end, start) / 1e6
 
 
+# Change these to match your setup.
 NOTES = (48, 55, 60, 64, 67, 72, 76, 79, 50, 57, 62, 65, 69, 74, 77, 81)
 SAMPLE_RATE = 48000
 BUFFER_FRAMES = 1024

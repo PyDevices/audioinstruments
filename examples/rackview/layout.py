@@ -1,7 +1,22 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Eurorack front-panel layout specifications and geometry."""
+"""Describe a Eurorack front panel's size and the position of its jacks.
+
+Gives the pixel size of one HP and of the rack's height, a `ControlType` name
+for each kind of control, a `PanelElement` that places one control on a module,
+and `compute_jack_pixel_pos` to find a jack's centre on screen. It is part of
+the earlier tap-to-patch view that `lvgl_view.py` draws, and nothing imports it
+now.
+
+Needs: nothing beyond the interpreter.
+
+Run it:
+
+    from rackview.layout import PanelElement, compute_jack_pixel_pos
+
+Tested on: not run; nothing in the examples imports it.
+"""
 
 # Standard Eurorack physical dimensions
 HP_WIDTH_PIXELS = 18  # Standard scale: 1 HP = 18 pixels (16 HP = 288 px, 18 HP = 324 px)

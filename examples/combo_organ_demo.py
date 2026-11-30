@@ -1,15 +1,28 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the ComboOrgan: Continental, Beat Group, Soft Flute, Reedy Lead, and New Wave.
+"""Play the ComboOrgan through five sections.
 
-    python examples/combo_organ_demo.py            # writes wav_exports/combo_organ_demo.wav
+The sections are Continental, Beat Group, Soft Flute, Reedy Lead and New Wave.
 
 One 49-voice instrument plays the piece in five sections, changing patch as a
-player would: footage drawbars (16', 8', 4', IV mixture), tone colours (Flute and Reed),
-pitch vibrato and bass section.
-Afterwards the script prints a table of each section's start time, peak, RMS,
-clipped samples, and audible frequency shares.
+player would: footage drawbars (16', 8', 4', IV mixture), tone colours (Flute
+and Reed), pitch vibrato and bass section. Afterwards the script prints a table
+of each section's start time, peak, RMS, clipped samples, and audible frequency
+shares.
+
+The WAV in wav_exports/combo_organ_demo.wav is the result: listen to it. The
+run ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments, audiodsp and numpy, on desktop CPython. It does not
+run on MicroPython yet: the instrument's output there is not a source the WAV
+loop can read. Run it from the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/combo_organ_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17).
 """
 
 import math
@@ -26,6 +39,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import section_ok, shares
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

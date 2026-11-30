@@ -2,14 +2,26 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Example: Headless Modular100 modular synthesizer in the rack.
+"""Patch a modular synthesizer in a virtual rack and play it.
 
-Demonstrates:
-- Creating a virtual Eurorack frame (Rack).
-- Installing the MIDI-to-CV interface (profiled for Donner DMK-25 / KeyStep Pro).
-- Installing the Modular100 modules (dual VCO, dual VCF, dual VCA, envelopes and LFO, utility).
-- Patching virtual cables between modules.
-- Playing synthetic notes and inspecting synthesized audio blocks.
+Builds a virtual Eurorack frame, installs the Modular100 modules (dual VCO,
+dual VCF, dual VCA, envelopes and an LFO, and a utility module) and a
+MIDI-to-CV interface, then patches virtual cables between them. It plays an
+arpeggio, prints the loudest level of each note's audio block, and saves the
+patch as a dictionary. No sound card is needed.
+
+Needs: audioinstruments and audiodsp installed, on a desktop interpreter. From
+a checkout, put the repository's `lib` folder on the path first.
+
+Run it:
+
+    PYTHONPATH=lib python examples/headless_synth.py
+    MICROPYPATH=lib micropython examples/headless_synth.py
+
+The run prints one line per note and ends with "completed successfully".
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30.
 """
 
 import math

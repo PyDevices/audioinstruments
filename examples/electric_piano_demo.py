@@ -1,13 +1,30 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the ElectricPiano: ballad, funk bark, glass tines, dark tonebar, fast pan and short damper.
+"""Play the ElectricPiano through six sections.
 
-    python examples/electric_piano_demo.py        # writes wav_exports/electric_piano_demo.wav
+The sections are ballad, funk bark, glass tines, dark tonebar, fast pan and
+short damper.
 
 One ten-voice instrument plays the whole piece across ~70 seconds and changes
-patch between sections, as a keyboard player would play live with sustain
-pedal where appropriate.
+patch between sections, as a keyboard player would play live with sustain pedal
+where appropriate.
+
+The WAV in wav_exports/electric_piano_demo.wav is the result: listen to it. The
+run ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/electric_piano_demo.py
+    micropython examples/electric_piano_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import array
@@ -22,6 +39,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import Audible, section_ok
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

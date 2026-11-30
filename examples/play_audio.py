@@ -2,16 +2,29 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Twenty short movements, one per instrument, rendered to WAV or played live.
+"""Play twenty short movements, one per instrument, or render them to WAV.
 
-    python examples/play_audio.py --no-live --wav        # all twenty into wav_exports/
-    python examples/play_audio.py --no-live --wav 7      # one movement
-    python examples/play_audio.py                        # live via board_config.pcm_out
+Each `movement_NN()` builds a rack, patches it and returns it with its timed
+events, so the same patches drive the renders, the benchmark in
+tests/mpy/bench.py and anything else that wants a ready-made rack. With no
+options it plays live through the board's `board_config.pcm_out`; with `--wav`
+it writes each movement to a WAV file instead.
 
-Each ``movement_NN()`` builds a rack, patches it and returns it with its
-timed events, so the same patches drive the renders, the benchmark in
-tests/mpy/bench.py and anything else that wants a ready-made rack. Runs on
-CPython and MicroPython.
+Needs: audioinstruments and audiodsp, on a desktop interpreter or a board.
+Run it from the repository root. Live playback needs a `board_config` with
+`pcm_out`.
+
+Run it:
+
+    python examples/play_audio.py --no-live --wav       # all twenty into wav_exports/
+    python examples/play_audio.py --no-live --wav 7     # one movement
+    python examples/play_audio.py                       # live, through board_config.pcm_out
+
+The run prints each movement's name and the WAV it wrote, and ends with the
+session's duration.
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30. The live option has not been run.
 """
 
 import gc
@@ -69,6 +82,7 @@ from audioinstruments._rack import (  # noqa: E402
 )
 from audioinstruments._rack.core.signal import INT16_DTYPE, np  # noqa: E402
 
+# Change these to match your setup.
 SAMPLE_RATE = 48000
 BLOCK_SIZE = 64
 BLOCKS_PER_SECOND = SAMPLE_RATE / BLOCK_SIZE

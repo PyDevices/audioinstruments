@@ -1,16 +1,34 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the StringEnsemble: Init, Full Strings, Slow Swell, High Violins, Dark Violas,
-Dry Strings, Brass Section, Muted Horns, Strings and Brass, Bass Pedal, Everything,
-and Staccato Strings with paraphonic re-swell.
+"""Play the StringEnsemble through twelve sections.
 
-    python examples/string_ensemble_demo.py     # writes wav_exports/string_ensemble_demo.wav
+The sections are Init, Full Strings, Slow Swell, High Violins, Dark Violas, Dry
+Strings, Brass Section, Muted Horns, Strings and Brass, Bass Pedal, Everything,
+and Staccato Strings with a paraphonic re-swell.
 
-One 49-voice instrument plays the whole piece across 12 sections, changing patches
-and macros by hand. Afterwards the script checks that every section makes sound,
-that nothing reaches the clip level, and prints a table of each section's start time,
-peak, RMS, clipped samples, and power shares below 40 Hz and above 120 Hz.
+One 49-voice instrument plays the whole piece across 12 sections, changing
+patches and macros by hand. Afterwards the script checks that every section
+makes sound, that nothing reaches the clip level, and prints a table of each
+section's start time, peak, RMS, clipped samples, and power shares below 40 Hz
+and above 120 Hz.
+
+The WAV in wav_exports/string_ensemble_demo.wav is the result: listen to it.
+The run ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit. MicroPython holds the
+whole WAV in memory in this demo, so give it a larger heap with `-X
+heapsize=128M`.
+
+Run it:
+
+    python examples/string_ensemble_demo.py
+    micropython -X heapsize=128M examples/string_ensemble_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30.
 """
 
 import array
@@ -27,6 +45,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import section_ok, shares
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000
