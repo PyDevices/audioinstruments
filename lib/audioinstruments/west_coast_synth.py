@@ -7,7 +7,7 @@
 NAME = "west_coast_synth"
 DISPLAY_NAME = "WestCoastSynth"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.4.dev0"
+VERSION = "0.5.4.dev1"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
