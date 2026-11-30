@@ -48,6 +48,9 @@ go out as a ``late`` event, since a panel may want to mark them.
 Telemetry, when the device asks for it: the peak of every cabled output's
 last block and of the master pair, in rack units (1.0 is 10 V), rounded
 to three places. A gate shows as 0 or 1; a panel lights an LED from it.
+When the rack plays as a compiled graph (the audio pump renders it, and
+the rack's own buffers stand still), set ``graph`` to the ``CompiledRack``,
+compiled with ``meters=True``, and the levels come from the graph instead.
 """
 
 import hmilink
@@ -74,6 +77,9 @@ def _peak(buf):
 
 
 class RackModel(hmilink.Model):
+    #: The ``CompiledRack`` the rack plays as, if any; telemetry then reads its ``levels()``.
+    graph = None
+
     def __init__(self, rack, name="Patch"):
         self.rack = rack
         self.name = name
@@ -219,6 +225,10 @@ class RackModel(hmilink.Model):
     # -- telemetry --
 
     def telemetry(self):
+        graph = self.graph
+        if graph is not None:
+            levels, master = graph.levels()
+            return {"levels": levels, "master": master}
         rack = self.rack
         levels = {}
         for cable in rack.cables:
