@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the Poly5: brass, sync sweep, strings, bells, pluck, lead, keys, pad and wind.
+"""Play the Poly5 through nine sections.
 
-    python examples/poly5_demo.py            # writes wav_exports/poly5_demo.wav
+The sections are brass, sync sweep, strings, bells, pluck, lead, keys, pad and
+wind.
 
 One five-voice instrument plays the whole piece and changes patch between
 sections, the way you would play it live. Each section demonstrates a distinct
@@ -12,6 +13,22 @@ wheel-mod, dynamic soft keys, resonant filter sweeps, sliding pads, and noise
 wind. Afterwards the script checks that every section makes sound, that nothing
 clips, and prints a table of each section's start time, peak, RMS and clipped
 samples.
+
+The WAV in wav_exports/poly5_demo.wav is the result: listen to it. The run ends
+with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/poly5_demo.py
+    micropython examples/poly5_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import sys
@@ -23,6 +40,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import Section, feed_sections, open_wav, section_ok
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

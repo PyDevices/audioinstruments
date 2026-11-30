@@ -1,15 +1,30 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the Mono101 through eleven sections, changing patch as a player would.
+"""Play the Mono101 through eleven sections.
 
-    python examples/mono101_demo.py            # writes wav_exports/mono101_demo.wav
+One monophonic instrument plays the whole piece by hand (no sequencer),
+stepping through eleven patches with macro sweeps, modulation lever swells,
+pitch bend, staccato vs. legato portamento, and LFO-triggered plucks.
+Afterwards the script checks that every section sounds and that nothing reaches
+the adapter's clip level, and prints each section's start time, peak, RMS and
+clipped samples.
 
-One monophonic instrument plays the whole piece by hand (no sequencer), stepping
-through eleven patches with macro sweeps, modulation lever swells, pitch bend,
-staccato vs. legato portamento, and LFO-triggered plucks. Afterwards the script
-checks that every section sounds and that nothing reaches the adapter's clip
-level, and prints each section's start time, peak, RMS and clipped samples.
+The WAV in wav_exports/mono101_demo.wav is the result: listen to it. The run
+ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/mono101_demo.py
+    micropython examples/mono101_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import sys
@@ -21,6 +36,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import Section, feed_sections, open_wav, section_ok
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

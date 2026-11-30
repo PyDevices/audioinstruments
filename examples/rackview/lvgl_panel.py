@@ -1,18 +1,26 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""An LVGL front panel for a rack over hmilink: the device's own screen.
+"""Draw a rack's front panel in LVGL and patch it with taps.
+
+It draws from the device's description and document, sends ops as you move
+things, and follows every op the device echoes, whoever made it. Tap an
+output, then an input, to plug a cable; tap a plugged input to unplug it. The
+layout is this file's choice: the contract carries none.
+
+`--record path.mp4 --seconds N` on a desktop records the window through the
+display's frame recorder, for a demo with no screen capture.
+
+Needs: hmilink and lvgl, and a display set up in board_config. On a desktop,
+run a device first (`hmi_instrument.py` or `hmi_board.py`) for it to connect
+to. Run it from the repository root.
+
+Run it:
 
     micropython examples/rackview/lvgl_panel.py [host [port]]   # over TCP; on a desktop, a window
     micropython examples/hmi_instrument.py --screen             # in-process, the device's own LCD
 
-It draws from the device's description and document, sends ops as you
-move things, and follows every op the device echoes, whoever made it. Tap
-an output, then an input, to plug a cable; tap a plugged input to unplug
-it. The layout is this file's choice: the contract carries none.
-
-``--record path.mp4 --seconds N`` on a desktop records the window through
-the display's frame recorder, for a demo with no screen capture.
+Tested on: the unix MicroPython port, v1.30.0-preview built 2026-11-30 (the `--screen` run of `hmi_instrument.py`, under SDL's dummy video driver). The TCP window has not been run.
 """
 
 import os

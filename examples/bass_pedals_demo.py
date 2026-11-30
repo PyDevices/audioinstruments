@@ -1,24 +1,42 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the BassPedals: roar, tuba, pluck, fifths, octave bass, squelch, swell, glide, beat, thump and lead.
+"""Play the BassPedals through eleven sections.
 
-    python examples/bass_pedals_demo.py            # writes wav_exports/bass_pedals_demo.wav
+The sections are roar, tuba, pluck, fifths, octave bass, squelch, swell, glide,
+beat, thump and lead.
 
 One instrument plays the whole piece and changes patch between sections, the
 way you would play it with your feet: every note is a pedal, MIDI 36 to 48, one
 at a time except where a section holds one under another on purpose. The foot
 buttons are stepped on through ``set_control``, the foot sliders are control
 changes (11 for loudness, 4 for the filter) and the macros move where each is
-the point. The DECAY button is stepped off just before each patch change, so
-a long tail stops instead of being cut. Afterwards the script checks that every section makes sound, that
-nothing reaches the adapter's clip level, and prints a table of each section's
-start time, peak, RMS, clipped samples and shares of power below 40 Hz and
-above 120 Hz.
+the point. The DECAY button is stepped off just before each patch change, so a
+long tail stops instead of being cut. Afterwards the script checks that every
+section makes sound, that nothing reaches the adapter's clip level, and prints
+a table of each section's start time, peak, RMS, clipped samples and shares of
+power below 40 Hz and above 120 Hz.
 
-No section plays at 16': a bass pedal's lowest octave is where laptop and
-phone speakers are weakest, so the patches that start at 16' play with the
-OCTAVE button on.
+No section plays at 16': a bass pedal's lowest octave is where laptop and phone
+speakers are weakest, so the patches that start at 16' play with the OCTAVE
+button on.
+
+The WAV in wav_exports/bass_pedals_demo.wav is the result: listen to it. The
+run ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit. MicroPython holds the
+whole WAV in memory in this demo, so give it a larger heap with `-X
+heapsize=128M`.
+
+Run it:
+
+    python examples/bass_pedals_demo.py
+    micropython -X heapsize=128M examples/bass_pedals_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30.
 """
 
 import array
@@ -35,6 +53,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import section_ok, shares
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

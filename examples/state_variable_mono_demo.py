@@ -17,7 +17,9 @@ Run it:
 
     python examples/state_variable_mono_demo.py
 
-Tested on: CPython 3.12, and the MicroPython and CircuitPython unix ports.
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import sys

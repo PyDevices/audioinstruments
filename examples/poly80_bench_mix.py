@@ -2,17 +2,26 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""The Poly80's cost with one channel heard: Init, eight notes, ``mix`` at channel I.
+"""Measure the Poly80's cost with one channel heard.
 
-    python examples/poly80_bench_mix.py            # CPython
-    micropython examples/poly80_bench_mix.py       # MicroPython
+`poly_bench.py` plays the fresh patch, which sounds both channels of every
+voice. A channel the `mix` control leaves silent is not rendered, so with the
+`mix` macro at 0 (channel I alone) the same eight notes cost less. This does
+what `poly_bench.measure` does at the adapter's default 128 frames, with eight
+notes held, once with both channels and once with channel I alone, and prints
+the real-time factor of each.
 
-``poly_bench.py`` plays the fresh patch, which sounds both channels of every
-voice. A channel the ``mix`` control leaves silent is not rendered, so with
-the ``mix`` macro at 0 (channel I alone) the same eight notes cost less. This
-does what ``poly_bench.measure`` does at the adapter's default 128 frames, with
-eight notes held, once with both channels and once with channel I alone, and
-prints the real-time factor of each.
+Needs: audioinstruments and audiodsp, on a desktop interpreter or a board.
+Run it from the repository root.
+
+Run it:
+
+    python examples/poly80_bench_mix.py
+    micropython examples/poly80_bench_mix.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import sys
@@ -37,6 +46,7 @@ except AttributeError:  # MicroPython
         return time.ticks_diff(end, start) / 1e6
 
 
+# Change these to match your setup.
 NOTES = (48, 55, 60, 64, 67, 72, 76, 79)
 SAMPLE_RATE = 48000
 BUFFER_FRAMES = 1024

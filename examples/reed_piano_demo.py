@@ -1,13 +1,27 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the ReedPiano: 1960s beat riff, snappy lead, soft plucks, wide arpeggios, and dead thud groove.
+"""Play the ReedPiano through five sections.
 
-    python examples/reed_piano_demo.py        # writes wav_exports/reed_piano_demo.wav
+The sections are a 1960s beat riff, a snappy lead, soft plucks, wide arpeggios
+and a dead thud groove.
 
 One ten-voice instrument plays the whole piece across 60 seconds and changes
-patch between sections, as a keyboard player would play live with sustain
-pedal where appropriate.
+patch between sections, as a keyboard player would play live with sustain pedal
+where appropriate.
+
+The WAV in wav_exports/reed_piano_demo.wav is the result: listen to it. The run
+ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments, audiodsp and numpy, on desktop CPython. It does not
+run on MicroPython yet: the instrument's output there is not a source the WAV
+loop can read. Run it from the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/reed_piano_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17).
 """
 
 import array
@@ -23,6 +37,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import Audible, section_ok
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

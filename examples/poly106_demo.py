@@ -2,17 +2,31 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Play the Poly106: a pad progression, a bass line, brass stabs and a lead.
-
-    python examples/poly106_demo.py            # writes wav_exports/poly106_demo.wav
+"""Play the Poly106: pads, bass, brass stabs and a lead.
 
 One six-voice instrument plays the whole piece and changes patch between
-sections, the way you would play it live. Afterwards the script checks what
-it can without ears: every section makes sound, nothing reaches the
-adapter's clip level, the chorus really spreads the pad across the speakers
-(the correlation between left and right, against the same pad with the
-chorus off), and how many voices were stolen along the way.
-``examples/poly_render.py poly106`` is the check that steals do not click.
+sections, the way you would play it live. Afterwards the script checks what it
+can without ears: every section makes sound, nothing reaches the adapter's clip
+level, the chorus really spreads the pad across the speakers (the correlation
+between left and right, against the same pad with the chorus off), and how many
+voices were stolen along the way. ``examples/poly_render.py poly106`` is the
+check that steals do not click.
+
+The WAV in wav_exports/poly106_demo.wav is the result: listen to it. The run
+ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/poly106_demo.py
+    micropython examples/poly106_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import array
@@ -26,6 +40,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import Audible, section_ok
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

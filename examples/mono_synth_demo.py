@@ -1,17 +1,31 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the MonoSynth through eleven sections, changing patch as a player would.
-
-    python examples/mono_synth_demo.py            # writes wav_exports/mono_synth_demo.wav
+"""Play the MonoSynth through eleven sections.
 
 One monophonic instrument created with low-note priority plays the whole piece
 by hand (no sequencer), stepping through eleven patches with macro sweeps,
-modulation wheel swells, pitch bend, single-trigger legato vs. detached
-re-articulation, low-note-priority trills, glide and self-oscillating filter
+modulation wheel swells, pitch bend, single-trigger legato vs. detached re-
+articulation, low-note-priority trills, glide and self-oscillating filter
 melody. Afterwards the script checks that every section sounds and that nothing
 reaches the adapter's clip level, and prints each section's start time, peak,
 RMS and clipped samples.
+
+The WAV in wav_exports/mono_synth_demo.wav is the result: listen to it. The run
+ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/mono_synth_demo.py
+    micropython examples/mono_synth_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import array
@@ -25,6 +39,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import Audible, section_ok
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

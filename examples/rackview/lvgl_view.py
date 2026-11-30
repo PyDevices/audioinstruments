@@ -1,7 +1,20 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Decoupled LVGL touchscreen UI renderer with tap-to-patch interactive catenary cables."""
+"""Draw a rack's tap-to-patch panel in LVGL, with drooping cables.
+
+An earlier touchscreen view of a rack: it lays modules out with `layout.py`,
+and draws a catenary-shaped cable between a tapped output and input. It is kept
+for reference; `lvgl_panel.py` replaced it and nothing imports it now.
+
+Needs: lvgl on the interpreter, for the drawing calls.
+
+Run it:
+
+    from rackview.lvgl_view import calculate_catenary_points
+
+Tested on: not run; nothing in the examples imports it.
+"""
 
 import math
 

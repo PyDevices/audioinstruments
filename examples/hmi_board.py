@@ -1,18 +1,28 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""The rack on a board, open to front panels over Wi-Fi, with its own screen.
+"""Open a modular rack's front panels over Wi-Fi and on the board's screen.
 
-    mcuctl run examples/hmi_board.py -d COM55          # starts and returns
+Builds a Modular55 patch (two VCOs, the ladder low-pass, the envelope and the
+VCA), plays it through `board_config.pcm_out`, and loops the pattern. It serves
+panels on a TCP port, so a phone opens `http://<board>:9000/`, and opens the
+LVGL panel on the board's own display over the in-process transport. The screen
+and the phone follow each other through the device: turn a knob on one and the
+other moves. Every five seconds it prints the cost of a block.
 
-Builds play_audio's movement 4 (Modular55: two VCOs, the ladder, the
-envelope, the VCA) without importing the other nineteen instruments, plays
-it through ``board_config.pcm_out``, loops the pattern, serves panels on
-port 9000 (a phone opens http://<board>:9000/), and opens the LVGL panel on
-the board's own display over the in-process transport. The screen and the
-phone follow each other through the device, which is the point.
+Needs: a board with audio output and a display, set up in board_config, and
+firmware built with audioinstruments, hmilink and lvgl. Copy the `rackview`
+folder from `examples/` to the board's `/lib`. On a desktop it needs the unix
+MicroPython port built with those modules.
 
-Prints a status line every five seconds with the cost of a block.
+Run it:
+
+    mcuctl run examples/hmi_board.py
+
+Add `-d <port>` when more than one board is attached. The program runs until
+you stop it.
+
+Tested on: the unix MicroPython port, v1.30.0-preview built 2026-11-30, with SDL's dummy video driver for its display. It has not been run on a board.
 """
 
 import gc

@@ -1,15 +1,31 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the PolyA6: Init chords, brass swell, PWM strings, huge pad, unison lead, sync sweep, ring bells, FM clang, series notch, pluck bass, S&H steps, and noise wind.
+"""Play the PolyA6 through twelve sections.
 
-    python examples/polya6_demo.py            # writes wav_exports/polya6_demo.wav
+The sections are Init chords, brass swell, PWM strings, huge pad, unison lead,
+sync sweep, ring bells, FM clang, series notch, pluck bass, S&H steps and noise
+wind.
 
 One sixteen-voice instrument plays the whole piece and changes patch between
-sections: chords by hand, with the mod wheel, a bend and macros where each is the
-point. Afterwards the script checks that every section makes sound, that nothing
-reaches the adapter's clip level, and prints a table of each section's start time,
-peak, RMS, clipped samples, and shares of power below 40 Hz and above 120 Hz.
+sections: chords by hand, with the mod wheel, a bend and macros where each is
+the point. Afterwards the script checks that every section makes sound, that
+nothing reaches the adapter's clip level, and prints a table of each section's
+start time, peak, RMS, clipped samples, and shares of power below 40 Hz and
+above 120 Hz.
+
+The WAV in wav_exports/polya6_demo.wav is the result: listen to it. The run
+ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments, audiodsp and numpy, on desktop CPython. It does not
+run on MicroPython yet: the instrument's output there is not a source the WAV
+loop can read. Run it from the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/polya6_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17).
 """
 
 import array
@@ -26,6 +42,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import section_ok, shares
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

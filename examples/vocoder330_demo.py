@@ -1,21 +1,37 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the Vocoder330 through its twelve sections: strings, choirs, the vocoder and the hold.
+"""Play the Vocoder330 through twelve sections.
 
-    python examples/vocoder330_demo.py     # writes wav_exports/vocoder330_demo.wav
+The sections are strings, choirs, the vocoder and the hold.
 
-One instrument plays the whole piece by hand, two hands across the split in most
-sections. The built-in talker is the vocoder's voice throughout. Afterwards the
-script checks that every section makes sound, that nothing reaches the clip level,
-that every section carries at least a quarter of its power at 120 Hz or above and at
-most a tenth below 40 Hz (so laptop and phone speakers can play it), and prints a
-table of each section's start time, peak, RMS, clipped samples, power shares and
-``rt``: the section's audio length over the time it took to render, so above 1 is
-faster than real time.
+One instrument plays the whole piece by hand, two hands across the split in
+most sections. The built-in talker is the vocoder's voice throughout.
+Afterwards the script checks that every section makes sound, that nothing
+reaches the clip level, that every section carries at least a quarter of its
+power at 120 Hz or above and at most a tenth below 40 Hz (so laptop and phone
+speakers can play it), and prints a table of each section's start time, peak,
+RMS, clipped samples, power shares and ``rt``: the section's audio length over
+the time it took to render, so above 1 is faster than real time.
 
 Vocoder330 macros: 0 strings_attack, 1 strings_tone, 2 voice_attack, 3 release,
-4 vocoder_tone, 5 mic_level, 6 vib_depth, 7 vib_rate, 8 vib_delay, 9 pitch_time.
+4 vocoder_tone, 5 mic_level, 6 vib_depth, 7 vib_rate, 8 vib_delay, 9
+pitch_time.
+
+The WAV in wav_exports/vocoder330_demo.wav is the result: listen to it. The run
+ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments, audiodsp and numpy, on desktop CPython. It does not
+run on MicroPython yet: the instrument's output there is not a source the WAV
+loop can read. Run it from the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/vocoder330_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17) renders it and writes the WAV, but the
+four vocoder sections come out silent and the run ends with "result: FAILED".
+Does not run on MicroPython yet.
 """
 
 import array
@@ -34,6 +50,7 @@ import audioinstruments._rack.adapter as adapter
 from audioinstruments._rack.modules.vocoder330.mic import TALKER_PHRASE_S
 from demo_check import section_ok, shares
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

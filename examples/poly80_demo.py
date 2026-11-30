@@ -1,16 +1,35 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the Poly80: swell brass, ribbon lead, strings, ring bells, EP, clav, organ, flute, wah, gliss pad, bass, init.
+"""Play the Poly80 through twelve sections.
 
-    python examples/poly80_demo.py            # writes wav_exports/poly80_demo.wav
+The sections are swell brass, ribbon lead, strings, ring bells, EP, clav,
+organ, flute, wah, gliss pad, bass and init.
 
 One eight-voice instrument plays the whole piece and changes patch between
-sections, the way you would play it live: chords by hand, with polyphonic pressure,
-the mod wheel, pitch bend on the ribbon, and macros where each is the point.
-Afterwards the script checks that every section makes sound, that nothing reaches
-the adapter's clip level, and prints a table of each section's start time, peak,
-RMS, clipped samples, and shares of power below 40 Hz and above 120 Hz.
+sections, the way you would play it live: chords by hand, with polyphonic
+pressure, the mod wheel, pitch bend on the ribbon, and macros where each is the
+point. Afterwards the script checks that every section makes sound, that
+nothing reaches the adapter's clip level, and prints a table of each section's
+start time, peak, RMS, clipped samples, and shares of power below 40 Hz and
+above 120 Hz.
+
+The WAV in wav_exports/poly80_demo.wav is the result: listen to it. The run
+ends with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit. MicroPython holds the
+whole WAV in memory in this demo, so give it a larger heap with `-X
+heapsize=128M`.
+
+Run it:
+
+    python examples/poly80_demo.py
+    micropython -X heapsize=128M examples/poly80_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30.
 """
 
 import array
@@ -27,6 +46,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import section_ok, shares
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

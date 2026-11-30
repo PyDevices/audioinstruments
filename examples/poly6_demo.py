@@ -1,16 +1,33 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the Poly6: strings, brass, pad, chord stab, unison bass, sub bass,
-tremolo keys, organ with effect switching, phaser sweep, vibrato lead, and noise surf.
+"""Play the Poly6 through eleven sections.
 
-    python examples/poly6_demo.py            # writes wav_exports/poly6_demo.wav
+The sections are strings, brass, pad, chord stab, unison bass, sub bass,
+tremolo keys, organ with effect switching, phaser sweep, vibrato lead and noise
+surf.
 
 One six-voice instrument plays the whole piece and changes patch between
 sections, the way you would play it live. Each section demonstrates a distinct
 sound and panel feature of the instrument. Afterwards the script checks that
-every section makes sound, that nothing clips, and prints a table of each section's
-start time, peak, RMS and clipped samples.
+every section makes sound, that nothing clips, and prints a table of each
+section's start time, peak, RMS and clipped samples.
+
+The WAV in wav_exports/poly6_demo.wav is the result: listen to it. The run ends
+with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/poly6_demo.py
+    micropython examples/poly6_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import sys
@@ -22,6 +39,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import Section, feed_sections, open_wav, section_ok
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000

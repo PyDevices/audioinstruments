@@ -1,25 +1,31 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""The check every demo runs on each of its sections.
+"""Check that each section of a demo makes sound, without clipping.
 
-A section passes when it makes sound (RMS above ``MIN_RMS``), never clips,
-carries at least ``MIN_AUDIBLE`` of its power at ``AUDIBLE_HZ`` or above, and
-at least ``MIN_UPPER`` of it at ``UPPER_HZ`` or above. The third catches a
-section you would hear as near-silence although its RMS reads loud: a bass line
-pitched an octave or two below hearing, or a DC offset. The fourth catches
-one you would hear as a rumble rather than a note: a bass that is all
-fundamental and sub, with no harmonics for small speakers to play.
+A section passes when it makes sound (RMS above `MIN_RMS`), never clips,
+carries at least `MIN_AUDIBLE` of its power at `AUDIBLE_HZ` or above, and at
+least `MIN_UPPER` of it at `UPPER_HZ` or above. The third catches a section
+you would hear as near-silence although its RMS reads loud: a bass line pitched
+an octave or two below hearing, or a DC offset. The fourth catches one you
+would hear as a rumble rather than a note: a bass that is all fundamental and
+sub, with no harmonics for small speakers to play.
+
+A demo that streams its render feeds an `Audible` each stretch of a section
+instead, and reads `share()` and `upper()`. There is no upper edge: a noise
+section legitimately lives above 5 kHz. It is plain Python with no numpy, so
+a demo checks itself the same way under MicroPython.
+
+Needs: nothing beyond the interpreter. The `*_demo.py` examples import it.
+
+Run it:
 
     from demo_check import section_ok, shares
 
     audible, upper = shares(pcm, first, last, RATE)   # interleaved int16 stereo
     ok = section_ok(rms, clipped, audible, upper)
 
-A demo that streams its render feeds an ``Audible`` each stretch of a section
-instead, and reads ``share()`` and ``upper()``. There is no upper edge: a
-noise section legitimately lives above 5 kHz. It is plain Python with no
-numpy, so a demo checks itself the same way under MicroPython.
+Tested on: the runs of the demos that use it, CPython 3.12.3 (audiodsp 0.6.17) and the unix MicroPython port, v1.30.0-preview built 2026-11-30.
 """
 
 import array

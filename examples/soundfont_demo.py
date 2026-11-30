@@ -1,21 +1,30 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play a short phrase on a SoundFont bank: drums first, then a piano comes in.
+"""Play a short phrase on a SoundFont bank.
 
-    python examples/soundfont_demo.py                    # writes wav_exports/soundfont_demo.wav
+Drums come first, then a piano comes in. The bank is the one
+`audioinstruments._rack.soundfont.find_bank()` finds: the file named by
+`$SOUNDFONT`, or the first `.sf2` in `~/soundfonts/`. A bank is never part of
+this repository; with none found the script says so and exits.
+
+The piano and the kit are two instruments made with
+`audioinstruments._rack.adapter.create()` on one shared pool of voices, and a
+`MidiDispatcher` plays them: channel 10 goes to the kit, every other channel
+to the piano. The first two bars are drums alone, so any sound there came
+through channel 10. The script checks that the drums sound, that the piano
+sounds once it comes in, and that nothing clips. The WAV in `wav_exports/` is
+the result: listen to it.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter, and a General
+MIDI SoundFont bank (`.sf2`) that you supply. Run it from the repository root.
+
+Run it:
+
+    python examples/soundfont_demo.py
     python examples/soundfont_demo.py bank.sf2 out.wav   # a bank of your choosing, and where to write
 
-The bank is the one `audioinstruments._rack.soundfont.find_bank()` finds: `$SOUNDFONT`, or the
-first `.sf2` in `~/soundfonts/`. A bank is never part of this repository; with
-none found the script says so and exits.
-
-The piano and the kit are two instruments made with `audioinstruments._rack.adapter.create()`
-on one shared pool of voices, and a `MidiDispatcher` plays them: channel 10
-goes to the kit, every other channel to the piano. The first two bars are
-drums alone, so any sound there came through channel 10. The script checks
-that the drums sound, that the piano sounds once it comes in, and that
-nothing clips.
+Tested on: CPython 3.12.3 (audiodsp 0.6.17).
 """
 
 import array
@@ -30,6 +39,7 @@ import audioinstruments._rack.adapter as adapter
 from audioinstruments._rack.midi_dispatch import MidiDispatcher
 from audioinstruments._rack.soundfont import Voices, find_bank
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 BEAT = 0.5  # 120 bpm

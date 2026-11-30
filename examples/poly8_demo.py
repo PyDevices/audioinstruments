@@ -1,15 +1,32 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Play the Poly8: strings, brass, a sync lead, a cross-mod bell, a pad, a bass, plucks, wind.
+"""Play the Poly8 through eight sections.
 
-    python examples/poly8_demo.py            # writes wav_exports/poly8_demo.wav
+The sections are strings, brass, a sync lead, a cross-mod bell, a pad, a bass,
+plucks and wind.
 
 One eight-voice instrument plays the whole piece and changes patch between
-sections, the way you would play it live: chords by hand, with the mod wheel,
-a bend and a macro where each is the point. Afterwards the script checks that
+sections, the way you would play it live: chords by hand, with the mod wheel, a
+bend and a macro where each is the point. Afterwards the script checks that
 every section makes sound, that nothing reaches the adapter's clip level, and
 prints a table of each section's start time, peak, RMS and clipped samples.
+
+The WAV in wav_exports/poly8_demo.wav is the result: listen to it. The run ends
+with "result: ok" when every section passes its checks.
+
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
+
+Run it:
+
+    python examples/poly8_demo.py
+    micropython examples/poly8_demo.py
+
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), the unix MicroPython port,
+v1.30.0-preview built 2026-11-30, and the unix CircuitPython port,
+11.0.0-alpha.3.
 """
 
 import sys
@@ -21,6 +38,7 @@ import audiocore
 import audioinstruments._rack.adapter as adapter
 from demo_check import Section, feed_sections, open_wav, section_ok
 
+# Change these to match your setup.
 RATE = 48000
 BUFFER = 256
 CLIP = 27000
