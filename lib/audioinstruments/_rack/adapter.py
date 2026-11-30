@@ -844,6 +844,28 @@ class Instrument:
         self._lock.run(setattr, self._pool, "voice_count", count)
 
     @property
+    def filter_oversample(self):
+        """How many times a sample the voices' ladder filters run: 2, as built, or 1.
+
+        At 1 a ladder costs about half as much, which buys voices on a small
+        board, and a bright, resonant patch picks up some aliasing in its top
+        octave. It needs the graph engine. Set it while notes play.
+        """
+        self._check_live()
+        factor = getattr(self.rack, "filter_oversample", None)
+        return 2 if factor is None else factor
+
+    @filter_oversample.setter
+    def filter_oversample(self, factor):
+        self._check_live()
+        if factor not in (1, 2) or isinstance(factor, bool):
+            raise ValueError("filter_oversample must be 1 or 2")
+        if self._compiled is None:
+            raise ValueError("filter_oversample needs the graph engine")
+        self.rack.filter_oversample = factor
+        self._lock.run(self._compiled.set_filter_oversample, factor)
+
+    @property
     def priority(self):
         """Which held key sounds on a monophonic instrument (``"last"``, ``"low"``, ``"high"``, ``"duo"``)."""
         self._check_live()

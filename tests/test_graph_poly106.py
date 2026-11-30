@@ -83,6 +83,64 @@ def test_a_mono_pool_runs_its_midi_beside_the_graph():
 # early. Before the voices scattered their DCOs as the rack's do, these were 4,000 to 25,000
 # counts apart; now they agree to a few counts.
 
+
+def _render(inst, blocks=40):
+    for note in (48, 55, 60, 64):
+        inst.note_on(note, 100)
+    return b"".join(bytes(inst._pull()) for _ in range(blocks))
+
+
+def _ladder_oversample(inst):
+    import audiograph as ag
+
+    return sorted(
+        {
+            fragment.get(node, ag.LADDER_OVERSAMPLE)
+            for fragment in inst._compiled.fragments
+            for node, kind in zip(fragment.nodes, fragment.kinds)
+            if kind == ag.LADDER
+        }
+    )
+
+
+@pytest.mark.skipif(not HAVE_AUDIOGRAPH, reason="needs audiograph")
+def test_filter_oversample_runs_every_ladder_at_1x_and_back():
+    inst = adapter.create(48000, voice="poly106", output="pull")
+    assert inst.filter_oversample == 2
+    assert _ladder_oversample(inst) == [2.0]
+    built = _render(inst)
+    inst.deinit()
+
+    inst = adapter.create(48000, voice="poly106", output="pull")
+    inst.filter_oversample = 1
+    assert inst.filter_oversample == 1
+    assert _ladder_oversample(inst) == [1.0]
+    assert _render(inst) != built
+    # a recompile builds the ladders at the setting too
+    inst._recompile()
+    assert _ladder_oversample(inst) == [1.0]
+    inst.deinit()
+
+    inst = adapter.create(48000, voice="poly106", output="pull")
+    inst.filter_oversample = 1
+    inst.filter_oversample = 2
+    assert _render(inst) == built
+    inst.deinit()
+
+
+def test_filter_oversample_is_checked():
+    inst = adapter.create(48000, voice="poly106", engine="rack", output="pull")
+    with pytest.raises(ValueError, match="graph engine"):
+        inst.filter_oversample = 1
+    inst.deinit()
+    if HAVE_AUDIOGRAPH:
+        inst = adapter.create(48000, voice="poly106", output="pull")
+        for bad in (0, 3, True, 1.5):
+            with pytest.raises(ValueError, match="1 or 2"):
+                inst.filter_oversample = bad
+        inst.deinit()
+
+
 import audioinstruments._rack.core.bridge as bridge  # noqa: E402
 import audioinstruments._rack.core.signal as signal  # noqa: E402
 import audioinstruments._rack.dsp.ladder as ladder  # noqa: E402
