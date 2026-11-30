@@ -64,24 +64,33 @@ except ImportError:  # CPython
         time.sleep(ms / 1000.0)
 
 
+# Change these to match your setup.
+DEMO = "poly6_demo"  # the demo module whose phrase plays
+PORT = 9000  # the TCP port the panels connect to
+SECONDS = 0  # how long to run; 0 runs until stopped
+VOICES = None  # the instrument's own count unless set; a P4 holds the Poly6 at two or three
+TELEMETRY_HZ = 20  # a board's screen redraws on every telemetry frame; 5 is kind to it
+PATCH_EVERY = 0  # seconds between patch changes on top of the phrase's own
+VOLUME = 90  # live output volume, 0 to 100
 BLOCK = 128  # frames the graph renders a pull at
+
 ON_BOARD = sys.platform not in ("linux", "win32", "darwin")
 
 
 def parse(argv):
     opts = {
-        "demo": "poly6_demo",
-        "port": 9000,
+        "demo": DEMO,
+        "port": PORT,
         "live": True,
-        "seconds": 0,
+        "seconds": SECONDS,
         "screen": ON_BOARD,
         "page": "/lib/rackview/index.html" if ON_BOARD else "examples/rackview/index.html",
         "wav": None,
-        "voices": None,  # the instrument's own count unless said; a P4 holds the Poly6 at two or three
-        "telemetry_hz": 20,  # a board's screen redraws on every telemetry frame; 5 is kind to it
+        "voices": VOICES,
+        "telemetry_hz": TELEMETRY_HZ,
         "pump": None,  # the graph on the audio pump; on by default where there is one
-        "patch_every": 0,  # seconds between patch changes on top of the phrase's own
-        "volume": 90,
+        "patch_every": PATCH_EVERY,
+        "volume": VOLUME,
     }
     it = iter(argv)
     for arg in it:

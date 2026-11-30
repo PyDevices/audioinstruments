@@ -45,12 +45,15 @@ from audioinstruments._rack.core.signal import INT16_DTYPE, np  # noqa: E402
 from audioinstruments._rack.hmi import RackModel  # noqa: E402
 from hmilink import local, tcp  # noqa: E402
 
+# Change these to match your setup.
+PORT = 9000  # the TCP port the panels connect to
+PAGE = "/lib/rackview/index.html"  # the panel page served to a browser
+SCREEN = True  # also open the panel on the board's own display
+TITLE = "Modular55"  # the name in the on-board panel's title
 SAMPLE_RATE = 48000
 BLOCK_SIZE = 64
+
 BLOCKS_PER_SECOND = SAMPLE_RATE / BLOCK_SIZE
-PORT = 9000
-PAGE = "/lib/rackview/index.html"
-SCREEN = True
 US_PER_BLOCK = BLOCK_SIZE * 1000000 // SAMPLE_RATE
 
 
@@ -140,7 +143,7 @@ def main():
             from rackview.lvgl_panel import open_local_panel
 
             lst = device.add(local.serve())
-            screen = open_local_panel(local.connect(lst), title="DEV-KIT")
+            screen = open_local_panel(local.connect(lst), title=TITLE)
             print("screen: LVGL panel on the board's display")
         except Exception as e:  # noqa: BLE001
             print("screen: not opened:", repr(e))
