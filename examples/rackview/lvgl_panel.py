@@ -20,7 +20,11 @@ Run it:
     micropython examples/rackview/lvgl_panel.py [host [port]]   # over TCP; on a desktop, a window
     micropython examples/hmi_instrument.py --screen             # in-process, the device's own LCD
 
-Tested on: the unix MicroPython port, v1.30.0-preview built 2026-11-30 (the `--screen` run of `hmi_instrument.py`, under SDL's dummy video driver). The TCP window has not been run.
+Tested on: the unix MicroPython port, v1.30.0-preview built 2026-11-30 (the
+`--screen` run of `hmi_instrument.py`, under SDL's dummy video driver). The
+TCP window ran on the unix port, under SDL's dummy video driver, against
+`hmi_board.py` on a Waveshare ESP32-P4-WIFI6-Touch-LCD-4B, which counted its
+link; the in-process panel opened on that board's own screen.
 """
 
 import os
