@@ -2,6 +2,11 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.4.dev2 (2026-11-30)
+
+- Instrument.filter_oversample: run the ladder filters at 1x to hold more notes on a board (#172)
+- ROADMAP: every play_audio movement live on a board (#171)
+
 ## v0.5.4.dev1 (2026-11-30)
 
 - hmi_board: the panels' level meters move while the pump plays the rack (#169)
