@@ -230,6 +230,12 @@ FILL_READ_MS = 10
 #: `fill()` reads it, so a burst of notes waits for no card at all.
 HOST_FILL_MS = 50
 
+#: Milliseconds between two events within which the second is part of the
+#: same burst. `HOST_FILL_MS` is counted to a burst's first event, so a chord
+#: whose own note-ons take longer than that still leaves its reading to the
+#: host's `fill()`.
+BURST_GAP_MS = 5
+
 #: Bytes read from the bank at a time while a sample is read in pieces, at
 #: most; on a slow card a piece is what it reads in about `PIECE_MS`, so a
 #: note-on or `fill()` stops close to its time.
@@ -380,7 +386,9 @@ class _Bank(object):
         self.dropped = 0
         self._partial = []  # [entry, sample, frames read, bytes view to read into], oldest first
         self._host_fill = None  # ticks_ms of the host's last fill()
-        self._event_at = None  # ticks_ms the event being taken arrived, while it is
+        self._event_at = None  # ticks_ms the burst of the event being taken began, while it is
+        self._burst_at = None  # ticks_ms the latest burst of events began
+        self._burst_end = None  # ticks_ms the last event was taken
         self._ranged = True  # the font reads part of a sample
         self._piece = 2048  # bytes to the next piece, from the speed reads have had
         #: Samples a note-on started playing before they were all read.
@@ -655,8 +663,9 @@ class _Bank(object):
             reader(sample, dest)
             return frames
         started = ticks_ms()
-        # Measured from when the event arrived: finding the note's regions
-        # and room can take longer than HOST_FILL_MS on a board.
+        # Measured from when the event's burst began: finding the regions
+        # and room for a chord's notes can take longer than HOST_FILL_MS on
+        # a board.
         at = started if self._event_at is None else self._event_at
         if self._host_fill is not None and ticks_diff(at, self._host_fill) < HOST_FILL_MS:
             # The host's next fill() reads it, the newest notes first: the
@@ -1446,11 +1455,15 @@ class _Player(object):
 
     def handle_event(self, event_type, channel, note_id, data0, value0, value1, sample_position):
         bank = self.bank
-        at = bank._event_at = ticks_ms()
+        now = ticks_ms()
+        if bank._burst_end is None or ticks_diff(now, bank._burst_end) > BURST_GAP_MS:
+            bank._burst_at = now
+        at = bank._event_at = bank._burst_at
         try:
             self._take(event_type, channel, note_id, data0, value0, value1)
         finally:
             bank._event_at = None
+            bank._burst_end = ticks_ms()
         if bank._partial and (
             bank._host_fill is None or ticks_diff(at, bank._host_fill) >= HOST_FILL_MS
         ):

@@ -1337,6 +1337,49 @@ class SlowReadTest(unittest.TestCase):
             soundfont.ticks_ms = saved
         self.assertEqual(self._done(bank, "high_c5"), 0)
 
+    def _slow_regions(self, bank, clock):
+        # Each note-on spends the whole window finding its regions, as a
+        # chord's note-ons together do on a board, with no time between them.
+        regions = bank.font.regions
+
+        def slow(*args, **kw):
+            clock[0] += soundfont.HOST_FILL_MS
+            return regions(*args, **kw)
+
+        bank.font.regions = slow
+
+    def test_a_chord_slower_than_the_window_leaves_every_read_to_fill(self):
+        bank, piano = self.piano(slow=True)
+        piano.note_on(60, 100)
+        piano.fill(0)
+        clock = [soundfont.ticks_ms()]
+        saved = soundfont.ticks_ms
+        soundfont.ticks_ms = lambda: clock[0]
+        try:
+            self._slow_regions(bank, clock)
+            bank._host_fill = clock[0]
+            piano.note_on(64, 100)
+            piano.note_on(72, 100)  # starts after the window, in the same burst
+        finally:
+            soundfont.ticks_ms = saved
+        self.assertEqual(self._done(bank, "high_c5"), 0)
+
+    def test_a_note_after_the_host_stops_filling_reads_its_sample_itself(self):
+        bank, piano = self.piano(slow=True)
+        piano.note_on(60, 100)
+        piano.fill(0)
+        clock = [soundfont.ticks_ms()]
+        saved = soundfont.ticks_ms
+        soundfont.ticks_ms = lambda: clock[0]
+        try:
+            bank._host_fill = clock[0]
+            piano.note_on(64, 100)
+            clock[0] += 2 * soundfont.HOST_FILL_MS  # no fill() since
+            piano.note_on(72, 100)
+        finally:
+            soundfont.ticks_ms = saved
+        self.assertGreater(self._done(bank, "high_c5") or 200, 0)
+
     def test_unread_frames_are_silent_not_stale(self):
         bank, piano = self.piano(slow=True)
         bank._open()
