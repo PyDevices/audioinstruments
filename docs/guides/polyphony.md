@@ -377,6 +377,25 @@ idle level measured on the voices (10 mV, a DC offset on HybridMono). A voice wh
 that stays awake; it only costs time. A module whose `enabled` is False is
 skipped by `Rack.step()`, which is how parking works.
 
+### More voices on a small board
+
+On a board, each synth voice costs about the same however many you hold,
+and most of that is its ladder filter, which runs at twice the sample rate
+so that its saturation doesn't fold back into the band. `filter_oversample`
+runs it at the sample rate instead. Set it on an instrument the graph
+renders, while it plays:
+
+```python
+synth = audioinstruments.create("poly106", 48000)
+synth.filter_oversample = 1
+synth.voices = 4
+```
+
+On an ESP32-P4 at 48 kHz that takes a `poly106` voice from about 660 to
+about 490 µs of each 5.33 ms block. The price is some aliasing from a
+bright, resonant patch in the top octave. Set it back to 2, the default, to
+hear the filter as built. An instrument on the rack engine refuses it.
+
 ## An audio component
 
 `audioinstruments._rack.adapter.create(sample_rate, channel_count=2, transport=None, **options)`
@@ -386,7 +405,7 @@ returns an `Instrument`, an audio component with this surface:
 `note_off()`, `all_notes_off()`, `pitch_bend()`, `control_change()`,
 `channel_pressure()` and `poly_pressure()` (see [Pressure](#pressure)), `set_macro()`,
 `get_macro()`, `program_change()`, `transport_changed()`, `reset()`,
-`deinit()`, and `voices`, settable. `voice_pool` is the pool underneath.
+`deinit()`, and `voices` and `filter_oversample`, settable. `voice_pool` is the pool underneath.
 `sample_position` places an event at the block it falls in; velocity 0 is a
 note off; macros take 0 to 127.
 
