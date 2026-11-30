@@ -12,7 +12,7 @@ notes held, once with both channels and once with channel I alone, and prints
 the real-time factor of each.
 
 Needs: audioinstruments and audiodsp, on a desktop interpreter or a board.
-Run it from the repository root.
+Start from the repository root.
 
 Run it:
 
