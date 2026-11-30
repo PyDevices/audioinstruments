@@ -115,6 +115,12 @@ may cover several blocks or none: ``f.blocks`` says how many blocks the
 It is 1 under ``step()``. ``settle()`` runs the ``after_run`` hooks on the blocks they have not heard, for a
 note that goes in between turns. A rack with a module that still runs in Python
 cannot be attached, because nothing would run that module between blocks.
+
+Compiled with ``meters=True``, every cabled output and the master pair keep a
+buffer of their own, and ``levels()`` gives their peaks over the last block,
+as a panel's meters want them. It reads the graph's buffers with
+``Graph.peak()``, one C call a meter, when the caller asks; nothing is added
+to the blocks themselves, so it works while the pump pulls the graph.
 """
 
 import gc
@@ -596,11 +602,13 @@ class CompiledRack:
     ``graph`` is the ``audiograph.Graph``; ``rack_side`` the modules that
     had no fragment and still run in Python; ``late`` the cables that carry
     the previous block. ``reset()`` resets every fragment and rack-side
-    module; ``deinit()`` drops the graph.
+    module; ``deinit()`` drops the graph. With ``meters``, ``levels()``
+    reads the peaks of the cabled outputs and the master pair.
     """
 
-    def __init__(self, rack, groups=(), scale=1.0, channel_count=2, graph=None):
+    def __init__(self, rack, groups=(), scale=1.0, channel_count=2, graph=None, meters=False):
         self.rack = rack
+        self.meters = meters
         self.scale = scale
         self._scale0 = scale
         self._scale_taken = False
@@ -789,6 +797,8 @@ class CompiledRack:
         self._master()
         self._rack_readers()
         self._check_outputs()
+        if self.meters:
+            self._meter()
 
     @property
     def group_count(self):
@@ -977,8 +987,62 @@ class CompiledRack:
         right = self.feed(rack.master_right_in)
         if right is None:
             right = left
+        self._master_wires = (left, right)
         self.out_node = self.graph.add(self._out, ALWAYS, (left, right), None)
         self.graph.set(self.out_node, 0, self.scale)
+
+    def _meter(self):
+        """Keep a buffer for every cabled output and the master pair, for ``levels()``."""
+        meters = []
+        seen = set()
+        for cable in self.rack.cables:
+            if not cable.is_connected:
+                continue
+            src = cable.source
+            name = src.qualified_name
+            if name in seen:
+                continue
+            seen.add(name)
+            control = self.controls.get(src)
+            if control is not None:
+                meters.append((name, control, None))
+                continue
+            buf = self.buffers.get(src)
+            if buf is not None:
+                self.kept.add(buf)
+            meters.append((name, None, buf))
+        for buf in self._master_wires:
+            if buf is not None:
+                self.kept.add(buf)
+        self._meters = meters
+
+    def levels(self):
+        """The peaks of the last block, in rack units (1.0 is 10 V), rounded to three places:
+        ``(levels, master)``, ``levels`` by output name (``"vco1.saw_out"``) for every cabled
+        output, ``master`` the left and right pair. A control reads its value. Needs
+        ``meters=True``. On an attached graph a peak may catch a block while it renders,
+        which a meter does not mind."""
+        if not self.meters:
+            raise RuntimeError("compile with meters=True to read levels")
+        g = self.graph
+        phys = self.phys
+        levels = {}
+        for name, control, buf in self._meters:
+            if control is not None:
+                levels[name] = round(abs(control.value), 3)
+            elif buf is None:
+                levels[name] = 0.0
+            else:
+                levels[name] = round(g.peak(buf if phys is None else phys[buf]) / UNIT, 3)
+        # with the output node's scale taken into the voices, the master wires carry it
+        unit = UNIT * self._scale0 if self._scale_taken else UNIT
+        master = []
+        for buf in self._master_wires:
+            if buf is None:
+                master.append(0.0)
+            else:
+                master.append(round(g.peak(buf if phys is None else phys[buf]) / unit, 3))
+        return levels, master
 
     # -- running ----------------------------------------------------------------------------
 
@@ -1252,6 +1316,7 @@ class CompiledRack:
                 groups=groups,
                 scale=self._scale0,
                 channel_count=self.channel_count,
+                meters=self.meters,
             )
             if self.pumped:
                 new._check_pullable()
@@ -1472,13 +1537,16 @@ def _park():
     return audiopump.unpark
 
 
-def compile_rack(rack, groups=(), scale=1.0, channel_count=2):
+def compile_rack(rack, groups=(), scale=1.0, channel_count=2, meters=False):
     """Compile ``rack`` into a ``CompiledRack``.
 
     ``groups`` is a list of module lists, each a group that is masked out
     while none of its modules is enabled (``VoicePool`` hands its voices).
     ``scale`` is what the master output is multiplied by on its way into
-    the int16 block (``PCM_SCALE / UNIT`` to match the rack's output), and
-    ``channel_count`` 1 or 2.
+    the int16 block (``PCM_SCALE / UNIT`` to match the rack's output),
+    ``channel_count`` 1 or 2, and ``meters`` keeps the buffers ``levels()`` reads
+    (see ``CompiledRack.levels``).
     """
-    return CompiledRack(rack, groups=groups, scale=scale, channel_count=channel_count)
+    return CompiledRack(
+        rack, groups=groups, scale=scale, channel_count=channel_count, meters=meters
+    )

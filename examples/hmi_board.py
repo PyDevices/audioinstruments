@@ -13,12 +13,12 @@ On a board with the audio pump the rack is compiled to one graph that the pump
 renders on its own thread, and the loop only fires the notes and serves the
 panels; a cable or module change compiles the graph again. Every five seconds
 it prints what the pump spends on a block and how many blocks the output
-starved. A patch with a module that has no graph form can't go on the pump:
-the program says which module, and the rack then renders in Python, which a
-board may not keep up with. On a desktop the rack renders in Python into
-`board_config.pcm_out`, and the five-second line gives the cost of a block. On
-the pump the panels' level meters stand still: the levels are not read back
-from the graph.
+starved. The panels' level meters read the graph's peaks there, between
+turns, so metering adds nothing to the pump's blocks. A patch with a module
+that has no graph form can't go on the pump: the program says which module,
+and the rack then renders in Python, which a board may not keep up with. On a
+desktop the rack renders in Python into `board_config.pcm_out`, and the
+five-second line gives the cost of a block.
 
 Needs: a board with audio output and a display, set up in board_config, and
 firmware built with audioinstruments, audiograph, the audio pump, hmilink and
@@ -147,7 +147,7 @@ def compile_for_pump(rack):
     """The rack compiled to one graph, or None, saying why, when the pump can't play it."""
     from audioinstruments._rack.core.graph import UNIT, compile_rack
 
-    compiled = compile_rack(rack, scale=27000.0 / UNIT)
+    compiled = compile_rack(rack, scale=27000.0 / UNIT, meters=True)
     if compiled.rack_side:
         print(
             "audio pump: not used: %s %s no graph form in this patch. The rack plays in Python, which"
@@ -239,6 +239,7 @@ def open_panels(model):
 def run_pump(rack, compiled, queue, loop_blocks):
     """The loop with the rack's graph on the pump: notes and panels, a turn at a time."""
     model = PumpRackModel(rack, name="movement 4: modular55")
+    model.graph = compiled
     device, screen = open_panels(model)
     player = PumpPlayer(compiled.attach())
     state = [0, 0]  # the block the next events are for, the next event
@@ -273,7 +274,7 @@ def run_pump(rack, compiled, queue, loop_blocks):
             if model.patched:
                 model.patched = False
                 try:
-                    compiled = compiled.recompile()
+                    compiled = model.graph = compiled.recompile()
                 except Exception as e:  # noqa: BLE001
                     print("audio pump: the new patch can't play, the last one goes on:", e)
             spent = time.ticks_diff(time.ticks_us(), t0)

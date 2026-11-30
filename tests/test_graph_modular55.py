@@ -178,3 +178,78 @@ def test_the_midi_module_compiles_to_controls():
     compiled = compile_rack(rack, scale=SCALE / UNIT)
     assert compiled.rack_side == []
     compiled.attach()  # nothing in the patch runs in Python each block
+
+
+def _rack_levels(rack):
+    """What ``RackModel`` reads off the rack: each cabled output's peak and the master's."""
+
+    def peak(buf):
+        return float(np.max(np.abs(buf)))
+
+    levels = {}
+    for cable in rack.cables:
+        if cable.is_connected:
+            levels.setdefault(cable.source.qualified_name, peak(cable.source.buffer))
+    return levels, [peak(rack.output_buffer_left), peak(rack.output_buffer_right)]
+
+
+def test_the_meters_read_what_the_rack_reads():
+    rack, midi = patch()
+    graph_rack, graph_midi = patch()
+    compiled = compile_rack(graph_rack, scale=SCALE / UNIT, meters=True)
+    raw = bytearray(BLOCK * 4)
+    for m in (midi, graph_midi):
+        m.note_on(48, 110)
+    seen = 0
+    for b in range(120):
+        if b == 80:
+            midi.note_off(48)
+            graph_midi.note_off(48)
+        rack.step()
+        compiled.step(raw, 0)
+        want, want_master = _rack_levels(rack)
+        got, got_master = compiled.levels()
+        assert sorted(got) == sorted(want)
+        for name, v in want.items():
+            assert abs(got[name] - v) <= 0.01, (b, name, got[name], v)
+        for g, w in zip(got_master, want_master):
+            assert abs(g - w) <= 0.01, (b, got_master, want_master)
+        seen = max(seen, got["vco1.saw_out"], got_master[0])
+    assert seen > 0.1
+
+
+def test_the_meters_read_a_pulled_graph():
+    import audiocore
+
+    rack, midi = patch()
+    compiled = compile_rack(rack, scale=SCALE / UNIT, meters=True)
+    graph = compiled.attach()
+    compiled.control()
+    audiocore.get_buffer(graph)
+    levels, master = compiled.levels()
+    assert levels["vco1.saw_out"] > 0.1  # the oscillator runs free
+    assert levels["midi_cv.gate"] == 0.0 and max(master) < 0.005  # the VCA closed
+    midi.note_on(48, 110)
+    for _ in range(20):
+        compiled.control()
+        audiocore.get_buffer(graph)
+    levels, master = compiled.levels()
+    assert levels["vco1.saw_out"] > 0.1
+    assert levels["midi_cv.gate"] == 1.0
+    assert master[0] > 0.05
+    # a patch change compiles a new graph, which meters too
+    rack.disconnect(rack.get_module("vca").audio_in_neg)
+    compiled = compiled.recompile()
+    for _ in range(4):
+        compiled.control()
+        audiocore.get_buffer(compiled.graph)
+    levels, master = compiled.levels()
+    assert "vco2.rect_out" not in levels
+    assert levels["vco1.saw_out"] > 0.1
+
+
+def test_a_rack_compiled_without_meters_has_no_levels():
+    rack, _midi = patch()
+    compiled = compile_rack(rack, scale=SCALE / UNIT)
+    with pytest.raises(RuntimeError):
+        compiled.levels()
