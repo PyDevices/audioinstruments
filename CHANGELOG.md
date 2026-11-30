@@ -2,6 +2,10 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.4.dev0 (2026-11-30)
+
+- SoundFont: a chord of new notes no longer stalls its step on a board (#157)
+
 ## v0.5.3 (2026-11-26)
 
 - CI: test against audiodsp 0.6.17 (#155)
