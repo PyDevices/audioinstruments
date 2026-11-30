@@ -2,6 +2,15 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.4.dev1 (2026-11-30)
+
+- hmi_board: the panels' level meters move while the pump plays the rack (#169)
+- examples: play_audio and hmi_board play live on a board's audio pump (#166)
+- examples: summaries under 72 characters, poly_render docstring complete (#165)
+- examples: board runs for hmi_instrument and the LVGL panel (#164)
+- examples: the demos run on MicroPython, and the vocoder demo speaks (#162)
+- examples: one style across the examples, and a simpletest that writes a WAV (#161)
+
 ## v0.5.4.dev0 (2026-11-30)
 
 - SoundFont: a chord of new notes no longer stalls its step on a board (#157)
