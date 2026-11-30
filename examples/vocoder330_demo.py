@@ -21,22 +21,19 @@ pitch_time.
 The WAV in wav_exports/vocoder330_demo.wav is the result: listen to it. The run
 ends with "result: ok" when every section passes its checks.
 
-Needs: audioinstruments, audiodsp and numpy, on desktop CPython. It does not
-run on MicroPython yet: the instrument's output there is not a source the WAV
-loop can read. Run it from the repository root, where `lib` and `examples` sit.
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
 
 Run it:
 
     python examples/vocoder330_demo.py
+    micropython examples/vocoder330_demo.py
 
-Tested on: CPython 3.12.3 (audiodsp 0.6.17) renders it and writes the WAV, but the
-four vocoder sections come out silent and the run ends with "result: FAILED".
-Does not run on MicroPython yet.
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30.
 """
 
-import array
-import os
-import struct
 import sys
 import time
 
@@ -48,9 +45,10 @@ if "examples" not in sys.path:
 import audiocore
 import audioinstruments._rack.adapter as adapter
 from audioinstruments._rack.modules.vocoder330.mic import TALKER_PHRASE_S
-from demo_check import section_ok, shares
+from demo_check import Section, feed_sections, in_order, open_wav, section_ok
 
 # Change these to match your setup.
+WAV_PATH = "wav_exports/vocoder330_demo.wav"
 RATE = 48000
 BUFFER = 256
 CLIP = 27000
@@ -234,7 +232,10 @@ SECTIONS = [
 
 
 def render(sections):
-    inst = adapter.create(RATE, voice="vocoder330")
+    on_cpython = sys.implementation.name == "cpython"
+    inst = adapter.create(
+        RATE, voice="vocoder330", output="pull" if on_cpython else "ring", ring_blocks=2
+    )
     events = []
     starts = []
     t = 0.5
@@ -243,11 +244,14 @@ def render(sections):
         starts.append((name, t, int(t * RATE)))
         events.extend(sec_events)
         t = t_next
-    events.sort(key=lambda ev: ev[0])
+    events = in_order(events, lambda ev: ev[0])
     bounds = [s for _, _, s in starts] + [int((t + 0.8) * RATE)]
 
     buffers = bounds[-1] // BUFFER
-    pcm = bytearray(buffers * BUFFER * 4)
+    frames = buffers * BUFFER
+    bounds[-1] = frames
+    meters = [Section(RATE, CLIP) for _ in starts]
+    wav = open_wav(WAV_PATH, RATE, frames * 4)
     spent = [0.0] * len(starts)
     k = 0
     section = 0
@@ -258,6 +262,9 @@ def render(sections):
             kind = ev[1]
             if kind == "patch":
                 inst.program_change(ev[2])
+                # A patch sets every control, and it turns the mic off, so
+                # pick the built-in talker again as the vocoder's voice.
+                inst.patch.set_control(inst.voice_pool, "mic_source", "test")
             elif kind == "macro":
                 inst.set_macro(ev[2], ev[3])
             elif kind == "ctl":
@@ -273,70 +280,29 @@ def render(sections):
         inst.fill()
         _, data = audiocore.get_buffer(inst.output)
         spent[section] += _elapsed(began, _now())
-        pcm[b * BUFFER * 4 : end * 4] = data
+        data = bytes(data)
+        if wav is not None:
+            wav.write(data)
+        feed_sections(data, b * BUFFER, bounds, meters)
     stolen = inst.voice_pool.stolen
     inst.deinit()
-    return pcm, starts, stolen, spent, bounds
-
-
-def stats(pcm, first, last):
-    """Peak, RMS, clipped samples of frames first..last."""
-    x = array.array("h", pcm[first * 4 : last * 4])
-    peak = clipped = 0
-    total = 0.0
-    for v in x:
-        a = abs(v)
-        if a > peak:
-            peak = a
-        if a >= CLIP:
-            clipped += 1
-        total += v * v
-    return peak, (total / len(x)) ** 0.5 if len(x) else 0.0, clipped
-
-
-def write_wav(path, pcm):
-    with open(path, "wb") as f:
-        f.write(
-            struct.pack(
-                "<4sI4s4sIHHIIHH4sI",
-                b"RIFF",
-                36 + len(pcm),
-                b"WAVE",
-                b"fmt ",
-                16,
-                1,
-                2,
-                RATE,
-                RATE * 4,
-                4,
-                16,
-                b"data",
-                len(pcm),
-            )
-        )
-        f.write(pcm)
+    if wav is not None:
+        wav.close()
+        print("wrote %s (%.1f s)" % (WAV_PATH, frames / RATE))
+    return meters, starts, stolen, spent, bounds
 
 
 def main():
-    pcm, starts, stolen, spent, bounds = render(SECTIONS)
-    try:
-        try:
-            os.mkdir("wav_exports")
-        except OSError:
-            pass
-        write_wav("wav_exports/vocoder330_demo.wav", pcm)
-        print("wrote wav_exports/vocoder330_demo.wav (%.1f s)" % (len(pcm) / 4 / RATE))
-    except OSError as exc:
-        print("no wav written:", exc)
-
-    total_time = len(pcm) / 4 / RATE
+    meters, starts, stolen, spent, bounds = render(SECTIONS)
+    total_time = bounds[-1] / RATE
     ok = total_time < 90.0
     print("\nstart       section            peak    rms  clipped   <40Hz  >120Hz     rt")
     for i, (name, t_sec, start) in enumerate(starts):
         m = int(t_sec) // 60
         s = t_sec - m * 60
-        peak_val, rms_val, clipped = stats(pcm, start, bounds[i + 1])
-        audible, upper = shares(pcm, start, bounds[i + 1], RATE)
+        meter = meters[i]
+        peak_val, rms_val, clipped = meter.peak, meter.rms(), meter.clipped
+        audible, upper = meter.share(), meter.upper_share()
         sub40 = 1.0 - audible
         rt = ((bounds[i + 1] - start) / RATE) / spent[i] if spent[i] > 0 else 0.0
         print(

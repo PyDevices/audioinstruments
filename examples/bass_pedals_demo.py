@@ -26,22 +26,17 @@ run ends with "result: ok" when every section passes its checks.
 
 Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
 numpy installed, or the unix MicroPython port built with audiodsp. Run it from
-the repository root, where `lib` and `examples` sit. MicroPython holds the
-whole WAV in memory in this demo, so give it a larger heap with `-X
-heapsize=128M`.
+the repository root, where `lib` and `examples` sit.
 
 Run it:
 
     python examples/bass_pedals_demo.py
-    micropython -X heapsize=128M examples/bass_pedals_demo.py
+    micropython examples/bass_pedals_demo.py
 
 Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
 v1.30.0-preview built 2026-11-30.
 """
 
-import array
-import os
-import struct
 import sys
 
 if "lib" not in sys.path:
@@ -51,9 +46,10 @@ if "examples" not in sys.path:
 
 import audiocore
 import audioinstruments._rack.adapter as adapter
-from demo_check import section_ok, shares
+from demo_check import Section, feed_sections, in_order, open_wav, section_ok
 
 # Change these to match your setup.
+WAV_PATH = "wav_exports/bass_pedals_demo.wav"
 RATE = 48000
 BUFFER = 256
 CLIP = 27000
@@ -231,9 +227,12 @@ def render(sections):
         events.append((t - 0.05, "cc", 4, 127))
         sec_events, t = write(t)
         events += sec_events
-    events.sort(key=lambda e: (e[0], ORDER[e[1]]))
+    events = in_order(events, lambda e: (e[0], ORDER[e[1]]))
     buffers = int((t + 0.6) * RATE) // BUFFER
-    pcm = bytearray(buffers * BUFFER * 4)
+    frames = buffers * BUFFER
+    bounds = [start[-1] for start in starts] + [frames]
+    meters = [Section(RATE, CLIP) for _ in starts]
+    wav = open_wav(WAV_PATH, RATE, frames * 4)
     k = 0
     for b in range(buffers):
         end = (b + 1) * BUFFER
@@ -255,80 +254,29 @@ def render(sections):
             k += 1
         inst.fill()
         _, data = audiocore.get_buffer(inst.output)
-        pcm[b * BUFFER * 4 : end * 4] = data
+        data = bytes(data)
+        if wav is not None:
+            wav.write(data)
+        feed_sections(data, b * BUFFER, bounds, meters)
     inst.deinit()
-    return pcm, starts
-
-
-def stats(pcm, first, last):
-    """Peak, RMS, clipped samples of frames first..last."""
-    x = array.array("h", pcm[first * 4 : last * 4])
-    peak = clipped = 0
-    sll = srr = 0.0
-    n = len(x) // 2
-    if n == 0:
-        return 0, 0.0, 0
-    for i in range(n):
-        left = x[2 * i]
-        right = x[2 * i + 1]
-        for v in (left, right):
-            a = abs(v)
-            if a > peak:
-                peak = a
-            if a >= CLIP:
-                clipped += 1
-        sll += left * left
-        srr += right * right
-    rms = ((sll + srr) / (2 * n)) ** 0.5
-    return peak, rms, clipped
-
-
-def write_wav(path, pcm):
-    with open(path, "wb") as f:
-        f.write(
-            struct.pack(
-                "<4sI4s4sIHHIIHH4sI",
-                b"RIFF",
-                36 + len(pcm),
-                b"WAVE",
-                b"fmt ",
-                16,
-                1,
-                2,
-                RATE,
-                RATE * 4,
-                4,
-                16,
-                b"data",
-                len(pcm),
-            )
-        )
-        f.write(pcm)
+    if wav is not None:
+        wav.close()
+        print("wrote %s (%.1f s)" % (WAV_PATH, frames / RATE))
+    return meters, starts, frames
 
 
 def main():
-    pcm, starts = render(SECTIONS)
-    try:
-        try:
-            os.mkdir("wav_exports")
-        except OSError:
-            pass
-        write_wav("wav_exports/bass_pedals_demo.wav", pcm)
-        print("wrote wav_exports/bass_pedals_demo.wav (%.1f s)" % (len(pcm) / 4 / RATE))
-    except OSError as exc:
-        print("no wav written:", exc)
-
-    frames = len(pcm) // 4
-    ok = len(pcm) / 4 / RATE < 90.0
-    bounds = [s for _, _, s in starts] + [frames]
+    meters, starts, frames = render(SECTIONS)
+    ok = frames / RATE < 90.0
 
     print("\nstart       section            peak    rms  clipped   <40Hz  >120Hz")
-    for i, (name, t_sec, start) in enumerate(starts):
+    for i, (name, t_sec, _) in enumerate(starts):
         m = int(t_sec) // 60
         s = t_sec - m * 60
         time_str = "%d:%05.2f" % (m, s)
-        peak, rms_val, clipped = stats(pcm, start, bounds[i + 1])
-        audible, upper = shares(pcm, start, bounds[i + 1], RATE)
+        meter = meters[i]
+        peak, rms_val, clipped = meter.peak, meter.rms(), meter.clipped
+        audible, upper = meter.share(), meter.upper_share()
         sub40 = 1.0 - audible
         print(
             "%-11s %-16s %6d %6.0f %8d %6.1f%% %6.1f%%"

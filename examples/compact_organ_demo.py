@@ -14,21 +14,20 @@ clipped samples, and audible frequency shares.
 The WAV in wav_exports/compact_organ_demo.wav is the result: listen to it. The
 run ends with "result: ok" when every section passes its checks.
 
-Needs: audioinstruments, audiodsp and numpy, on desktop CPython. It does not
-run on MicroPython yet: the instrument's output there is not a source the WAV
-loop can read. Run it from the repository root, where `lib` and `examples` sit.
+Needs: audioinstruments and audiodsp, on a desktop interpreter: CPython with
+numpy installed, or the unix MicroPython port built with audiodsp. Run it from
+the repository root, where `lib` and `examples` sit.
 
 Run it:
 
     python examples/compact_organ_demo.py
+    micropython examples/compact_organ_demo.py
 
-Tested on: CPython 3.12.3 (audiodsp 0.6.17).
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30.
 """
 
-import array
 import math
-import os
-import struct
 import sys
 
 if "lib" not in sys.path:
@@ -38,9 +37,10 @@ if "examples" not in sys.path:
 
 import audiocore
 import audioinstruments._rack.adapter as adapter
-from demo_check import section_ok, shares
+from demo_check import Section, feed_sections, in_order, open_wav, section_ok
 
 # Change these to match your setup.
+WAV_PATH = "wav_exports/compact_organ_demo.wav"
 RATE = 48000
 BUFFER = 256
 CLIP = 27000
@@ -208,7 +208,10 @@ EXPRESSION = 3
 
 
 def render(sections):
-    inst = adapter.create(RATE, voice="compact_organ", output="pull")
+    on_cpython = sys.implementation.name == "cpython"
+    inst = adapter.create(
+        RATE, voice="compact_organ", output="pull" if on_cpython else "ring", ring_blocks=2
+    )
     t = 0.0
     events = []
     starts = []
@@ -219,10 +222,13 @@ def render(sections):
         sec_events, next_t = fn(t)
         events.extend(sec_events)
         t = next_t
-    events.sort(key=lambda ev: ev[0])
+    events = in_order(events, lambda ev: ev[0])
 
     buffers = int((t + 0.6) * RATE) // BUFFER
-    pcm = bytearray(buffers * BUFFER * 4)
+    frames = buffers * BUFFER
+    bounds = [start[-1] for start in starts] + [frames]
+    meters = [Section(RATE, CLIP) for _ in starts]
+    wav = open_wav(WAV_PATH, RATE, frames * 4)
     k = 0
     for b in range(buffers):
         end = (b + 1) * BUFFER
@@ -240,84 +246,33 @@ def render(sections):
             k += 1
         inst.fill()
         _, data = audiocore.get_buffer(inst.output)
-        pcm[b * BUFFER * 4 : end * 4] = data
+        data = bytes(data)
+        if wav is not None:
+            wav.write(data)
+        feed_sections(data, b * BUFFER, bounds, meters)
     stolen = inst.voice_pool.stolen
     inst.deinit()
-    return pcm, starts, stolen
-
-
-def stats(pcm, first, last):
-    """Peak, RMS, clipped samples of frames first..last."""
-    x = array.array("h", pcm[first * 4 : last * 4])
-    peak = clipped = 0
-    sll = srr = 0.0
-    n = len(x) // 2
-    if n == 0:
-        return 0, 0.0, 0
-    for i in range(n):
-        left = x[2 * i]
-        right = x[2 * i + 1]
-        for v in (left, right):
-            a = abs(v)
-            if a > peak:
-                peak = a
-            if a >= CLIP:
-                clipped += 1
-        sll += left * left
-        srr += right * right
-    rms = ((sll + srr) / (2 * n)) ** 0.5
-    return peak, rms, clipped
-
-
-def write_wav(path, pcm):
-    with open(path, "wb") as f:
-        f.write(
-            struct.pack(
-                "<4sI4s4sIHHIIHH4sI",
-                b"RIFF",
-                36 + len(pcm),
-                b"WAVE",
-                b"fmt ",
-                16,
-                1,
-                2,
-                RATE,
-                RATE * 4,
-                4,
-                16,
-                b"data",
-                len(pcm),
-            )
-        )
-        f.write(pcm)
+    if wav is not None:
+        wav.close()
+        print("wrote %s (%.1f s)" % (WAV_PATH, frames / RATE))
+    return meters, starts, stolen, frames
 
 
 def main():
-    pcm, starts, stolen = render(SECTIONS)
-    try:
-        try:
-            os.mkdir("wav_exports")
-        except OSError:
-            pass
-        write_wav("wav_exports/compact_organ_demo.wav", pcm)
-        print("wrote wav_exports/compact_organ_demo.wav (%.1f s)" % (len(pcm) / 4 / RATE))
-    except OSError as exc:
-        print("no wav written:", exc)
-
-    frames = len(pcm) // 4
-    total_time = len(pcm) / 4 / RATE
+    meters, starts, stolen, frames = render(SECTIONS)
+    total_time = frames / RATE
     ok = 58.0 <= total_time <= 65.0
-    bounds = [s for _, _, s in starts] + [frames]
 
     print("\nstart       section            peak    rms  clipped   <40Hz  >120Hz")
     rms_values = []
-    for i, (name, t_sec, start) in enumerate(starts):
+    for i, (name, t_sec, _) in enumerate(starts):
         m = int(t_sec) // 60
         s = t_sec - m * 60
         time_str = "%d:%02d" % (m, int(round(s)))
-        peak, rms_val, clipped = stats(pcm, start, bounds[i + 1])
+        meter = meters[i]
+        peak, rms_val, clipped = meter.peak, meter.rms(), meter.clipped
         rms_values.append(rms_val)
-        audible, upper = shares(pcm, start, bounds[i + 1], RATE)
+        audible, upper = meter.share(), meter.upper_share()
         sub40 = 1.0 - audible
         print(
             "%-11s %-16s %6d %6.0f %8d %6.1f%% %6.1f%%"

@@ -16,30 +16,35 @@ through channel 10. The script checks that the drums sound, that the piano
 sounds once it comes in, and that nothing clips. The WAV in `wav_exports/` is
 the result: listen to it.
 
-Needs: audioinstruments and audiodsp, on a desktop interpreter, and a General
-MIDI SoundFont bank (`.sf2`) that you supply. Run it from the repository root.
+Needs: audioinstruments and audiodsp, on a desktop interpreter (CPython or the
+unix MicroPython port), and a General MIDI SoundFont bank (`.sf2`) that you
+supply. Run it from the repository root.
 
 Run it:
 
     python examples/soundfont_demo.py
     python examples/soundfont_demo.py bank.sf2 out.wav   # a bank of your choosing, and where to write
+    micropython examples/soundfont_demo.py
 
-Tested on: CPython 3.12.3 (audiodsp 0.6.17).
+Tested on: CPython 3.12.3 (audiodsp 0.6.17), and the unix MicroPython port,
+v1.30.0-preview built 2026-11-30.
 """
 
-import array
-import struct
 import sys
 
 if "lib" not in sys.path:
     sys.path.insert(0, "lib")
+if "examples" not in sys.path:
+    sys.path.insert(0, "examples")
 
 import audiocore
 import audioinstruments._rack.adapter as adapter
 from audioinstruments._rack.midi_dispatch import MidiDispatcher
 from audioinstruments._rack.soundfont import Voices, find_bank
+from demo_check import Section, feed_sections, in_order, open_wav
 
 # Change these to match your setup.
+WAV_PATH = "wav_exports/soundfont_demo.wav"
 RATE = 48000
 BUFFER = 256
 BEAT = 0.5  # 120 bpm
@@ -69,62 +74,41 @@ def score():
             for k, note in enumerate(chord * 2):
                 t = t0 + k * BEAT / 2
                 events += [(t, 0x90, note, 80 + 10 * (k % 2)), (t + BEAT * 0.45, 0x80, note, 0)]
-    events.sort(key=lambda e: e[0])
+    events = in_order(events, lambda e: e[0])
     return events
 
 
-def render(bank=None):
-    """The phrase as interleaved int16, and the frame the piano comes in at."""
+def render(bank, wav_path):
+    """Stream the phrase to ``wav_path``; meter the drums alone and then the piano."""
     pool = Voices(RATE, 2, voice_count=48)
     piano = adapter.create(RATE, voice="soundfont", bank=bank, voice_pool=pool)
     kit = adapter.create(RATE, voice="soundfont_drums", bank=bank, voice_pool=pool)
     midi = MidiDispatcher(piano, drums=kit)
     events = score()
     seconds = BARS * 4 * BEAT + 1.0
-    pcm = bytearray(int(seconds * RATE) // BUFFER * BUFFER * 4)
+    frames = int(seconds * RATE) // BUFFER * BUFFER
+    bounds = [0, int(DRUM_BARS * 4 * BEAT * RATE), frames]
+    meters = [Section(RATE), Section(RATE)]
+    wav = open_wav(wav_path, RATE, frames * 4)
     k = 0
-    for start in range(0, len(pcm) // 4, BUFFER):
+    for start in range(0, frames, BUFFER):
         while k < len(events) and int(events[k][0] * RATE) < start + BUFFER:
             when, status, data1, data2 = events[k]
             midi.send(status, data1, data2, max(0, int(when * RATE) - start))
             k += 1
         _, data = audiocore.get_buffer(pool.output)
-        pcm[start * 4 : (start + BUFFER) * 4] = data
+        data = bytes(data)
+        if wav is not None:
+            wav.write(data)
+        feed_sections(data, start, bounds, meters)
     name = piano.preset_name
     piano.deinit()
     kit.deinit()
     pool.deinit()
-    return pcm, int(DRUM_BARS * 4 * BEAT * RATE), name
-
-
-def stats(pcm, first, last):
-    x = array.array("h", pcm[first * 4 : last * 4])
-    peak = max(max(x), -min(x))
-    rms = (sum(v * v for v in x) / len(x)) ** 0.5
-    return peak, rms
-
-
-def write_wav(path, pcm):
-    with open(path, "wb") as f:
-        f.write(
-            struct.pack(
-                "<4sI4s4sIHHIIHH4sI",
-                b"RIFF",
-                36 + len(pcm),
-                b"WAVE",
-                b"fmt ",
-                16,
-                1,
-                2,
-                RATE,
-                RATE * 4,
-                4,
-                16,
-                b"data",
-                len(pcm),
-            )
-        )
-        f.write(pcm)
+    if wav is not None:
+        wav.close()
+        print("wrote %s (%.1f s) from %s" % (wav_path, frames / RATE, bank))
+    return meters, name
 
 
 def main(argv):
@@ -133,20 +117,10 @@ def main(argv):
     except OSError as exc:
         print(exc)
         return 2
-    out = argv[2] if len(argv) > 2 else "wav_exports/soundfont_demo.wav"
-    pcm, piano_in, name = render(bank)
-    try:
-        import os
-
-        if os.path.dirname(out) and not os.path.isdir(os.path.dirname(out)):
-            os.mkdir(os.path.dirname(out))
-        write_wav(out, pcm)
-        print("wrote %s (%.1f s) from %s" % (out, len(pcm) / 4 / RATE, bank))
-    except OSError as exc:
-        print("no wav written:", exc)
-    frames = len(pcm) // 4
-    drums_peak, drums_rms = stats(pcm, 0, piano_in)
-    piano_peak, piano_rms = stats(pcm, piano_in, frames)
+    out = argv[2] if len(argv) > 2 else WAV_PATH
+    (drums, piano), name = render(bank, out)
+    drums_peak, drums_rms = drums.peak, drums.rms()
+    piano_peak, piano_rms = piano.peak, piano.rms()
     print("piano preset: %s" % (name,))
     print("drums alone (channel 10): peak %d rms %.0f" % (drums_peak, drums_rms))
     print("with the piano: peak %d rms %.0f" % (piano_peak, piano_rms))
