@@ -7,7 +7,7 @@
 NAME = "reed_piano200a"
 DISPLAY_NAME = "Reed Piano 200A"
 CATEGORIES = ("Piano",)
-VERSION = "0.5.4.dev0"
+VERSION = "0.5.4.dev1"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
