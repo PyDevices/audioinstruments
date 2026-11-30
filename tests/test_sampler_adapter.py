@@ -262,15 +262,15 @@ def _real_bank():
 
 
 @pytest.mark.skipif(_real_bank() is None, reason="no SoundFont in $SOUNDFONT or ~/soundfonts/")
-def test_a_phrase_plays_through_the_adapter_from_a_real_bank():
+def test_a_phrase_plays_through_the_adapter_from_a_real_bank(tmp_path):
     spec = importlib.util.spec_from_file_location(
         "soundfont_demo", HERE.parent / "examples" / "soundfont_demo.py"
     )
     demo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(demo)
-    pcm, piano_in, _name = demo.render(_real_bank())
-    drums_peak, drums_rms = demo.stats(pcm, 0, piano_in)
-    piano_peak, piano_rms = demo.stats(pcm, piano_in, len(pcm) // 4)
-    assert drums_rms > 300  # the first bars are channel 10 alone
-    assert piano_rms > drums_rms * 0.8
-    assert piano_peak < 32767
+    wav = tmp_path / "soundfont_demo.wav"
+    (drums, piano), _name = demo.render(_real_bank(), str(wav))
+    assert wav.stat().st_size > 44
+    assert drums.rms() > 300  # the first bars are channel 10 alone
+    assert piano.rms() > drums.rms() * 0.8
+    assert piano.peak < 32767
