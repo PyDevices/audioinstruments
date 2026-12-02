@@ -7,7 +7,7 @@
 NAME = "combo_organ"
 DISPLAY_NAME = "ComboOrgan"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.4.dev2"
+VERSION = "0.5.4"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (

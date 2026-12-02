@@ -2,6 +2,10 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.4 (2026-12-02)
+
+- CI: test against audiodsp 0.6.18 (#174)
+
 ## v0.5.4.dev2 (2026-11-30)
 
 - Instrument.filter_oversample: run the ladder filters at 1x to hold more notes on a board (#172)
