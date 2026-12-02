@@ -7,7 +7,7 @@
 NAME = "soundfont"
 DISPLAY_NAME = "SoundFont"
 CATEGORIES = ("Sampler",)
-VERSION = "0.5.4.dev2"
+VERSION = "0.5.4"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
