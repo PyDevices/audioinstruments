@@ -17,8 +17,11 @@ bank has no such preset, as a GM player does. The kit, bank 128, is the
 
 The bank is found in this order: the `bank` option to `create()` (a path, the
 bank's bytes, or an open `SoundFont`), the `SOUNDFONT` environment variable, then the
-first `.sf2` in `~/soundfonts/` (`%USERPROFILE%\\soundfonts` on Windows). The
-hydra is read at `create()`; samples are read from the file the first time a
+first `.sf2` by name in the folders `bank_folders` gives, folder by folder: on a
+computer `Documents/OmniPython/soundfonts`, then the `~/soundfonts` banks lived
+in before; on a board `/usb/soundfonts` (while a USB drive is mounted),
+`/sd/soundfonts`, `/soundfonts`, then `/data/soundfonts`. The apps keep their
+SoundFonts in the same folders. The hydra is read at `create()`; samples are read from the file the first time a
 note needs them and kept, so a 148 MB bank costs only the presets you play.
 Instruments made from the same path share the open bank and its samples.
 
@@ -316,26 +319,96 @@ def _getenv(name):
     return getenv(name)
 
 
+#: Where `sys.platform` says the code runs in a browser page.
+_BROWSERS = ("webassembly", "emscripten", "wasi")
+#: Platforms that are a computer's operating system, whatever the interpreter.
+_DESKTOPS = ("linux", "darwin", "win32", "cygwin", "freebsd", "openbsd", "netbsd")
+
+
+def _exists(path):
+    try:
+        os.stat(path)
+        return True
+    except OSError:
+        return False
+
+
+def bank_folders(platform=None, implementation=None):
+    """The folders `find_bank` looks in, in the order it looks.
+
+    Args:
+        platform: stands in for ``sys.platform``.
+        implementation: stands in for ``sys.implementation.name``.
+
+    Returns:
+        On a computer, ``Documents/OmniPython/soundfonts`` in the person's own
+        Documents folder, where the system keeps it, then ``~/soundfonts``. On
+        a board, ``/usb/soundfonts`` while a USB drive is mounted, then
+        ``/sd/soundfonts``, ``/soundfonts`` and ``/data/soundfonts``
+        (``/flash/soundfonts`` and ``/flash/data/soundfonts`` on an STM32). In
+        a browser page, ``/soundfonts`` and ``/data/soundfonts``.
+
+    Raises:
+        OSError: a computer won't say where its Documents folder is.
+    """
+    platform = platform or sys.platform
+    implementation = implementation or sys.implementation.name
+    if platform in _BROWSERS:
+        return ["/soundfonts", "/data/soundfonts"]
+    if implementation != "cpython" and platform not in _DESKTOPS:
+        flash = "/flash" if platform == "pyboard" else ""  # an STM32's / only holds mounts
+        out = ["/usb/soundfonts"] if _exists("/usb") else []
+        return out + ["/sd/soundfonts", flash + "/soundfonts", flash + "/data/soundfonts"]
+    # Imported here, not at the top: only a computer needs it, so a board
+    # running SoundFonts from a small flash needn't carry it.
+    import audioinstruments._rack._documents as _documents
+
+    out = [_documents.documents(platform) + "/OmniPython/soundfonts"]
+    home = _getenv("USERPROFILE") or _getenv("HOME")
+    if home:
+        out.append(home.replace("\\", "/") + "/soundfonts")
+    return out
+
+
+def _where(folders):
+    # A computer's new banks go in its first folder; a board looks in all of them alike.
+    if sys.platform == "win32":
+        return folders[0].replace("/", "\\")
+    if len(folders) == 1 or folders[0].endswith("/OmniPython/soundfonts"):
+        return folders[0]
+    return ", ".join(folders[:-1]) + " or " + folders[-1]
+
+
 def find_bank(path=None):
-    """The `.sf2` to play: `path` when given, else `$SOUNDFONT`, else the
-    first `.sf2` in `~/soundfonts/`. Raises OSError naming all three when
-    none of them yields a file."""
+    """The `.sf2` to play.
+
+    Args:
+        path: the bank to play; None to look for one.
+
+    Returns:
+        *path* when given, else ``$SOUNDFONT``, else the first ``.sf2`` by name
+        in the first of `bank_folders` that has one.
+
+    Raises:
+        OSError: none of them yields a file, and the message names all
+            three; or a computer won't say where its Documents folder is.
+    """
     if path:
         return path
     env = _getenv("SOUNDFONT")
     if env:
         return env
-    home = _getenv("USERPROFILE") or _getenv("HOME") or ""
-    folder = home + "/soundfonts"
-    try:
-        names = sorted(n for n in os.listdir(folder) if n.lower().endswith(".sf2"))
-    except OSError:
-        names = []
-    if names:
-        return folder + "/" + names[0]
+    folders = bank_folders()
+    for folder in folders:
+        try:
+            names = sorted(n for n in os.listdir(folder) if n.lower().endswith(".sf2"))
+        except OSError:
+            names = []
+        if names:
+            return folder + "/" + names[0]
     raise OSError(
         "no SoundFont found: pass bank=<path> to create(), set the "
-        "SOUNDFONT environment variable, or put a .sf2 in %s" % folder
+        "SOUNDFONT environment variable, or put a .sf2 in %s" % _where(folders)
     )
 
 

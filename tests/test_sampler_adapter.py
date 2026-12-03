@@ -6,7 +6,7 @@
 The plumbing is checked on the small bank `tests/support/sf2_builder.py`
 writes, so none of it needs a real SoundFont. The last test plays a phrase
 from a real bank and skips when there is none (`$SOUNDFONT`, or a `.sf2` in
-`~/soundfonts/`); no bank is ever part of this repository.
+a `soundfonts` folder `find_bank` looks in); no bank is ever part of this repository.
 """
 
 import importlib.util
@@ -261,7 +261,9 @@ def _real_bank():
     return path if os.path.exists(path) else None
 
 
-@pytest.mark.skipif(_real_bank() is None, reason="no SoundFont in $SOUNDFONT or ~/soundfonts/")
+@pytest.mark.skipif(
+    _real_bank() is None, reason="no SoundFont in $SOUNDFONT or a soundfonts folder"
+)
 def test_a_phrase_plays_through_the_adapter_from_a_real_bank(tmp_path):
     spec = importlib.util.spec_from_file_location(
         "soundfont_demo", HERE.parent / "examples" / "soundfont_demo.py"
