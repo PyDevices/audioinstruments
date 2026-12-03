@@ -42,12 +42,14 @@ Name a bank by the start of its md5, then the preset:
     python tools/traits.py --reference af2894 4 --phrase keys --show
     python tools/traits.py --reference af2894 4 --phrase keys --vs electric_piano:0
 
-The bank is found through its record in `~/soundfonts/reference/`, and the
+The bank is found through its record in `reference/` in the first
+`soundfonts` folder that has one (`Documents/OmniPython/soundfonts`, then
+`~/soundfonts`; `--soundfonts` names another), and the
 file must still match the record, so a renamed or replaced file cannot pass
 for the one that was studied. The phrase is played through `audioinstruments._rack.soundfont`
 and written as the same traits under `ref.`; with `--vs NAME[:PATCH]` the
 tool prints how the instrument's accepted traits differ from the
-reference's. Banks live in `~/soundfonts/` and never in this repository, and
+reference's. Banks live in a `soundfonts` folder and never in this repository, and
 the tests that need a real bank skip without one.
 
 ## Drums

@@ -36,6 +36,10 @@ import sf2_play  # noqa: E402
 SR = 48000
 
 
+def _no_file(path):
+    raise OSError(path)
+
+
 class SoundFontInstrumentTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -59,14 +63,22 @@ class SoundFontInstrumentTest(unittest.TestCase):
 
     def test_bank_is_found_in_order(self):
         home = os.path.join(self.tmp, "home")
-        os.makedirs(os.path.join(home, "soundfonts"))
-        shutil.copy(self.path, os.path.join(home, "soundfonts", "b.sf2"))
-        shutil.copy(self.path, os.path.join(home, "soundfonts", "a.sf2"))
-        saved = {k: os.environ.pop(k, None) for k in ("SOUNDFONT", "HOME", "USERPROFILE")}
+        new = os.path.join(home, "Documents", "OmniPython", "soundfonts")
+        old = os.path.join(home, "soundfonts")
+        os.makedirs(new)
+        os.makedirs(old)
+        shutil.copy(self.path, os.path.join(old, "a.sf2"))
+        keys = ("SOUNDFONT", "HOME", "USERPROFILE", "XDG_CONFIG_HOME")
+        saved = {k: os.environ.pop(k, None) for k in keys}
         try:
             os.environ["HOME"] = home
             self.assertEqual(soundfont.find_bank("/x/y.sf2"), "/x/y.sf2")
+            # The older ~/soundfonts is still read while the new folder is empty...
             self.assertEqual(soundfont.find_bank(), home + "/soundfonts/a.sf2")
+            # ...and the new one comes first once it has a bank, by name in each folder.
+            shutil.copy(self.path, os.path.join(new, "c.sf2"))
+            shutil.copy(self.path, os.path.join(new, "b.sf2"))
+            self.assertEqual(soundfont.find_bank(), home + "/Documents/OmniPython/soundfonts/b.sf2")
             os.environ["SOUNDFONT"] = "/from/env.sf2"
             self.assertEqual(soundfont.find_bank(), "/from/env.sf2")
             self.assertEqual(soundfont.find_bank("/x/y.sf2"), "/x/y.sf2")
@@ -75,7 +87,7 @@ class SoundFontInstrumentTest(unittest.TestCase):
             with self.assertRaises(OSError) as caught:
                 soundfont.find_bank()
             message = str(caught.exception)
-            for place in ("bank=", "SOUNDFONT", "soundfonts"):
+            for place in ("bank=", "SOUNDFONT", "OmniPython/soundfonts"):
                 self.assertIn(place, message)
         finally:
             for key, value in saved.items():
@@ -83,6 +95,37 @@ class SoundFontInstrumentTest(unittest.TestCase):
                     os.environ.pop(key, None)
                 else:
                     os.environ[key] = value
+
+    def test_the_folders_follow_where_the_device_keeps_files(self):
+        board = soundfont.bank_folders("esp32", "micropython")
+        self.assertEqual(board[-3:], ["/sd/soundfonts", "/soundfonts", "/data/soundfonts"])
+        self.assertEqual(
+            soundfont.bank_folders("pyboard", "micropython")[-2:],
+            ["/flash/soundfonts", "/flash/data/soundfonts"],
+        )
+        self.assertEqual(
+            soundfont.bank_folders("webassembly", "micropython"),
+            ["/soundfonts", "/data/soundfonts"],
+        )
+
+    def test_documents_is_where_the_system_says(self):
+        from audioinstruments._rack import _documents
+
+        env = {"HOME": "/home/ana"}.get
+        self.assertEqual(_documents.documents("linux", env, _no_file), "/home/ana/Documents")
+        dirs = 'XDG_DOCUMENTS_DIR="$HOME/Dokumente"\n'
+        self.assertEqual(
+            _documents.documents("linux", env, lambda path: dirs), "/home/ana/Dokumente"
+        )
+        off = 'XDG_DOCUMENTS_DIR="$HOME/"\n'
+        self.assertEqual(
+            _documents.documents("linux", env, lambda path: off), "/home/ana/Documents"
+        )
+        self.assertEqual(_documents.documents("darwin", env, _no_file), "/home/ana/Documents")
+        android = {"EXTERNAL_STORAGE": "/storage/emulated/0"}.get
+        self.assertEqual(_documents.documents("android", android), "/storage/emulated/0/Documents")
+        with self.assertRaises(OSError):
+            _documents.documents("linux", {}.get, _no_file)
 
     def test_an_open_bank_is_shared_by_path(self):
         self.assertIs(self.inst._player.bank, self.kit._player.bank)

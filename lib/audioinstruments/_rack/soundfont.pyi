@@ -64,10 +64,16 @@ HOST_FILL_MS: int
 #: notes of one chord. `HOST_FILL_MS` is measured from the burst's first event.
 BURST_GAP_MS: int
 
+def bank_folders(platform: str | None = None, implementation: str | None = None) -> list[str]:
+    """The folders `find_bank` looks in, in the order it looks: on a computer
+    Documents/OmniPython/soundfonts, then ~/soundfonts; on a board
+    /usb/soundfonts while a drive is mounted, /sd/soundfonts, /soundfonts,
+    /data/soundfonts."""
+
 def find_bank(path: str | None = None) -> str:
     """The `.sf2` to play: `path` when given, else `$SOUNDFONT`, else the
-    first `.sf2` in `~/soundfonts/`. Raises OSError naming all three when
-    none of them yields a file."""
+    first `.sf2` by name in the first of `bank_folders` that has one. Raises
+    OSError naming all three when none of them yields a file."""
 
 def open_bank(bank: Any = None, cache_bytes: int | None = None) -> Any:
     """The shared `_Bank` for `bank` (a path, the bank's bytes, a

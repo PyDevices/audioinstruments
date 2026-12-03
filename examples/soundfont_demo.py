@@ -5,7 +5,8 @@
 
 Drums come first, then a piano comes in. The bank is the one
 `audioinstruments._rack.soundfont.find_bank()` finds: the file named by
-`$SOUNDFONT`, or the first `.sf2` in `~/soundfonts/`. A bank is never part of
+`$SOUNDFONT`, or the first `.sf2` in `Documents/OmniPython/soundfonts` (or
+the older `~/soundfonts/`). A bank is never part of
 this repository; with none found the script says so and exits.
 
 The piano and the kit are two instruments made with

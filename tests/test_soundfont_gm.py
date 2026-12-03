@@ -4,8 +4,8 @@
 
 """The General MIDI gate: a real bank plays every program and the kit.
 
-Against FluidR3_GM.sf2 (MIT), looked for at `$FLUIDR3_GM`, then
-`~/soundfonts/FluidR3_GM.sf2`; the whole class is skipped when it is not
+Against FluidR3_GM.sf2 (MIT), looked for at `$FLUIDR3_GM`, then in each
+`soundfonts` folder `soundfont.bank_folders()` names; the whole class is skipped when it is not
 there, and `test_cpython_soundfont.py` checks the plumbing on a bank the
 suite writes itself. Here: every one of the 128 programs in bank 0 sounds
 at middle C (or a key inside its range) and falls silent after note off
@@ -23,6 +23,7 @@ import unittest
 
 import audiocore
 import audioinstruments._rack.adapter as adapter
+import audioinstruments._rack.soundfont as soundfont
 
 SUPPORT = pathlib.Path(__file__).resolve().parent / "support"
 if str(SUPPORT) not in sys.path:
@@ -31,7 +32,19 @@ if str(SUPPORT) not in sys.path:
 import sf2_play  # noqa: E402
 
 SR = 48000
-BANK = os.environ.get("FLUIDR3_GM") or os.path.expanduser("~/soundfonts/FluidR3_GM.sf2")
+
+
+def _fluid():
+    if os.environ.get("FLUIDR3_GM"):
+        return os.environ["FLUIDR3_GM"]
+    for folder in soundfont.bank_folders():
+        path = os.path.join(folder, "FluidR3_GM.sf2")
+        if os.path.exists(path):
+            return path
+    return "FluidR3_GM.sf2"
+
+
+BANK = _fluid()
 
 #: The quietest a program may play at velocity 100 and still count.
 SOUND_FLOOR = 0.01

@@ -63,7 +63,7 @@ if os.path.join(ROOT, "lib") not in sys.path:
 
 import audiocore  # noqa: E402
 import audioinstruments._rack.adapter as adapter  # noqa: E402
-from audioinstruments._rack.soundfont import PERCUSSION_BANK, open_bank  # noqa: E402
+from audioinstruments._rack.soundfont import PERCUSSION_BANK, bank_folders, open_bank  # noqa: E402
 
 try:
     from .traits_phrase import BUFFER, SAMPLE_RATE, phrase  # noqa: F401
@@ -1135,14 +1135,23 @@ def measure_drums(inst, spec, prefix):
 #
 # A fixed-sound instrument (an electric piano, an organ, a drum machine) has a
 # SoundFont to be studied against: a bank somebody else recorded, played through
-# the same sampler the carried-over instruments use. The banks live in
-# ``~/soundfonts/`` and never in this repository; ``~/soundfonts/reference/``
+# the same sampler the carried-over instruments use. The banks live in a
+# ``soundfonts`` folder the sampler looks in (``Documents/OmniPython/soundfonts``,
+# or the older ``~/soundfonts/``) and never in this repository; its ``reference/``
 # holds one JSON record per bank (``bank``, ``file``, ``md5``, ``licence``,
 # ``source_url``, ``presets``). A bank is named by its md5, and the file is
 # checked against it every time, so a renamed or replaced file cannot pass for
 # the one that was studied.
 
-SOUNDFONTS = os.path.join(os.path.expanduser("~"), "soundfonts")
+
+def soundfonts_folder():
+    """The first of the sampler's ``soundfonts`` folders with a ``reference/`` in
+    it, or the first of them when none has."""
+    folders = bank_folders()
+    for folder in folders:
+        if os.path.isdir(os.path.join(folder, "reference")):
+            return folder
+    return folders[0]
 
 
 def file_md5(path):
@@ -1159,7 +1168,7 @@ def find_reference(md5, folder=None):
     ``md5`` is at least 6 hex digits. Raises ``LookupError`` when no record has
     it or two do, and ``OSError`` when the record's file is missing or its md5
     is not the record's."""
-    folder = folder or SOUNDFONTS
+    folder = folder or soundfonts_folder()
     md5 = md5.lower()
     if len(md5) < 6 or any(c not in "0123456789abcdef" for c in md5):
         raise LookupError(
@@ -1435,7 +1444,8 @@ def main(argv):
     )
     parser.add_argument("--out", help="write the reference's traits to this JSON file")
     parser.add_argument(
-        "--soundfonts", help="the folder of banks and reference/ (default ~/soundfonts)"
+        "--soundfonts",
+        help="the folder of banks and reference/ (default: the first soundfonts folder with a reference/)",
     )
     args = parser.parse_args(argv[1:])
     if args.reference:

@@ -16,9 +16,20 @@ piano.note_on(60, 100)
 ```
 
 the rack does not ship a bank, and nothing here downloads one. Without `bank=`
-the instrument looks at `$SOUNDFONT`, then at the first `.sf2` in
-`~/soundfonts/` (`%USERPROFILE%\soundfonts` on Windows), and raises an
-`OSError` that names all three when it finds none. Two instruments made from
+the instrument looks at `$SOUNDFONT`, then at the first `.sf2` by name in a
+`soundfonts` folder, and raises an `OSError` that names all three when it
+finds none. The folders are the ones the apps keep SoundFonts in, looked at in
+this order:
+
+| Where | Folders |
+|---|---|
+| A computer | `Documents/OmniPython/soundfonts`, in your own Documents folder wherever the system keeps it (Windows' Documents, which may be in OneDrive; `XDG_DOCUMENTS_DIR` on Linux), then `~/soundfonts` (`%USERPROFILE%\soundfonts` on Windows) |
+| A board | `/usb/soundfonts` while a USB flash drive is mounted, `/sd/soundfonts`, `/soundfonts`, then `/data/soundfonts` (`/flash/soundfonts` and `/flash/data/soundfonts` on an STM32) |
+| A browser page | `/soundfonts`, then `/data/soundfonts` |
+
+`audioinstruments._rack.soundfont.bank_folders()` returns the list for the
+device it runs on. The instrument doesn't mount a card or a drive: it reads
+the ones already mounted. Two instruments made from
 one file share the open bank and the samples read from it.
 
 ## A bank frozen into the firmware
@@ -171,5 +182,5 @@ tests run against a stand-in that answers the same calls.
 SoundFont of their own. The tests that need a real General MIDI bank
 (`tests/test_soundfont_gm.py`, and the last test of
 `tests/test_sampler_adapter.py`) look for `$FLUIDR3_GM` or `$SOUNDFONT`, then
-`~/soundfonts/`, and skip when there is none. No `.sf2` belongs in this
+the folders above, and skip when there is none. No `.sf2` belongs in this
 repository, and `.gitignore` keeps one out.

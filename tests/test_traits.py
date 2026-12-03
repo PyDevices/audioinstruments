@@ -134,15 +134,15 @@ def test_a_sideband_below_the_note_is_not_taken_for_its_fundamental():
 #
 # The plumbing runs on a bank written for the test: one looped sine, a whole
 # number of periods long, over the whole keyboard. The last test plays a
-# preset of a real bank and skips when the bank or its record is not in
-# ``~/soundfonts/``; no bank is ever part of this repository.
+# preset of a real bank and skips when the bank or its record is not in a
+# ``soundfonts`` folder; no bank is ever part of this repository.
 
 PERIOD = 84  # frames of a sine at the builder's 22050 Hz: 262.5 Hz, 6 cents above middle C
 
 
 @pytest.fixture(scope="module")
 def sine_folder(tmp_path_factory):
-    """A folder laid out as ~/soundfonts/ is: the bank, and reference/ with its record."""
+    """A folder laid out as a soundfonts folder is: the bank, and reference/ with its record."""
     folder = tmp_path_factory.mktemp("soundfonts")
     frames = [int(20000 * math.sin(2 * math.pi * i / PERIOD)) for i in range(PERIOD * 40)]
     bank = sf2_builder.Bank("Sine")
@@ -265,7 +265,7 @@ def test_the_command_line_measures_a_reference(sine_folder, tmp_path, capsys):
 
 
 #: Fluid R3 GM, the MIT General MIDI bank, by the start of its md5; its record is
-#: in ``~/soundfonts/reference/``. Program 4 is its "Rhodes EP", an electric piano.
+#: in ``reference/`` in a ``soundfonts`` folder. Program 4 is its "Rhodes EP", an electric piano.
 FLUID_R3_GM = "af289497"
 
 
@@ -277,7 +277,7 @@ def _real_reference():
 
 
 @pytest.mark.skipif(
-    _real_reference() is None, reason="no FluidR3_GM record and bank in ~/soundfonts/"
+    _real_reference() is None, reason="no FluidR3_GM record and bank in a soundfonts folder"
 )
 def test_an_electric_piano_preset_of_a_real_bank_is_measured():
     record, path = _real_reference()
@@ -454,7 +454,9 @@ def _real_drum_banks():
 REAL = _real_drum_banks()
 
 
-@pytest.mark.skipif("fluid" not in REAL, reason="no FluidR3_GM record and bank in ~/soundfonts/")
+@pytest.mark.skipif(
+    "fluid" not in REAL, reason="no FluidR3_GM record and bank in a soundfonts folder"
+)
 def test_the_tr808_kit_of_a_real_bank_is_measured():
     spec = traits.reference_spec(REAL["fluid"], 25, traits.spec_for("drums"), 128)
     assert {36, 38, 42, 46, 49} <= set(spec["notes"])
@@ -472,7 +474,7 @@ def test_the_tr808_kit_of_a_real_bank_is_measured():
 
 
 @pytest.mark.skipif(
-    "percussion" not in REAL, reason="no Synthesizer Percussion bank in ~/soundfonts/"
+    "percussion" not in REAL, reason="no Synthesizer Percussion bank in a soundfonts folder"
 )
 def test_a_kit_in_a_melodic_bank_is_measured_with_the_drum_phrase():
     spec = traits.reference_spec(REAL["percussion"], 0, traits.spec_for("drums"), 0)
