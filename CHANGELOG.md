@@ -2,6 +2,11 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.5 (2026-12-04)
+
+- CI: test against audiodsp 0.6.19 (#177)
+- soundfont: find banks in the folders the apps keep SoundFonts in (#176)
+
 ## v0.5.4 (2026-12-02)
 
 - CI: test against audiodsp 0.6.18 (#174)
