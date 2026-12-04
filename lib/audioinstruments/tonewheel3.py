@@ -7,7 +7,7 @@
 NAME = "tonewheel3"
 DISPLAY_NAME = "Tonewheel3"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.4"
+VERSION = "0.5.5"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
