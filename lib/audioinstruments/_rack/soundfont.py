@@ -923,15 +923,17 @@ class _Bank(object):
 
 
 def _silence(dest):
-    """Zero a writable byte view, a piece at a time."""
+    """Zero a writable byte view, a piece at a time, without allocating."""
     global _ZEROS
     if _ZEROS is None:
-        _ZEROS = bytes(READ_PIECE_BYTES)
+        # A view, because slicing bytes copies: a note-on that found the heap
+        # in pieces raised MemoryError here and lost its MIDI.
+        _ZEROS = memoryview(bytes(READ_PIECE_BYTES))
     size = len(dest)
     at = 0
     while at < size:
         n = min(READ_PIECE_BYTES, size - at)
-        dest[at : at + n] = _ZEROS[:n] if n < READ_PIECE_BYTES else _ZEROS
+        dest[at : at + n] = _ZEROS[:n]
         at += n
 
 
