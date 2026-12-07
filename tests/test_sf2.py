@@ -255,6 +255,66 @@ class SoundFontTest(unittest.TestCase):
         self.assertEqual(self._seeks_back(sf2.READ_HANDLES), [])
         self.assertNotEqual(self._seeks_back(1), [])  # one handle goes back each time
 
+    def test_reads_carry_on_after_the_card_is_mounted_again(self):
+        """A card unmounted and mounted again (one app closing, the next
+        opening) leaves every handle opened before failing with OSError,
+        EINVAL on a board, though the file reads fine. The bank opens it
+        again and the read goes through."""
+
+        class Mount:
+            gone = False
+
+        mount = [Mount()]
+
+        class Handle:
+            def __init__(self, f):
+                self.f = f
+                self.mount = mount[0]
+
+            def _check(self):
+                if self.mount.gone:
+                    raise OSError(22, "EINVAL")
+
+            def seek(self, offset, whence=0):
+                self._check()
+                return self.f.seek(offset, whence)
+
+            def read(self, size=-1):
+                self._check()
+                return self.f.read(size)
+
+            def readinto(self, buf):
+                self._check()
+                return self.f.readinto(buf)
+
+            def close(self):
+                self.f.close()
+
+        def remount():
+            mount[0].gone = True
+            mount[0] = Mount()
+
+        sf2.open = lambda path, mode="rb": Handle(open(path, mode))  # noqa: SIM115 - closed by the bank
+        try:
+            with sf2.SoundFont(self.path) as bank:
+                r = self.one(0, 0, 60)
+                buf = array.array("h", [0] * 187)
+                bank.read_sample_into(r.sample, buf, r.start, r.end)
+                remount()
+                buf = array.array("h", [0] * 187)
+                bank.read_sample_into(r.sample, buf, r.start, r.end)
+                self.assertEqual(list(buf), list(range(5, 192)))
+                remount()
+                self.assertEqual(
+                    list(bank.read_sample(r.sample, r.start, r.end)), list(range(5, 192))
+                )
+                remount()
+                sf2.open = lambda path, mode="rb": (_ for _ in ()).throw(OSError(2, "ENOENT"))
+                with self.assertRaises(OSError):  # a card really gone still says so
+                    bank.read_sample_into(r.sample, buf, r.start, r.end)
+        finally:
+            del sf2.open
+
     def test_lazy_index_matches_eager(self):
         with sf2.SoundFont(self.path, index=False) as lazy:
             self.assertEqual(lazy._index, {})

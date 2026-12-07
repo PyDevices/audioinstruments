@@ -367,11 +367,39 @@ class SoundFont(object):
             if offset + size > len(self._data):
                 raise SoundFontError("truncated at %d" % offset)
             return bytes(self._data[offset : offset + size])
-        self._file.seek(offset)
-        data = self._file.read(size)
+        try:
+            self._file.seek(offset)
+            data = self._file.read(size)
+        except OSError:
+            self._reopen()
+            self._file.seek(offset)
+            data = self._file.read(size)
         if len(data) != size:
             raise SoundFontError("truncated at %d" % offset)
         return data
+
+    def _reopen(self):
+        """Close every handle on the file and open it again.
+
+        A handle can outlive the mount it was opened on. When a card is
+        unmounted and mounted again, which a board does as one app closes
+        and the next opens, every seek or read through an old handle raises
+        OSError while the file itself reads fine. A fresh open is the whole
+        repair, and a file that has really gone raises from the open.
+        """
+        for reader in self._readers:
+            try:
+                reader[0].close()
+            except OSError:
+                pass
+        self._readers = []
+        if self._file is not None:
+            try:
+                self._file.close()
+            except OSError:
+                pass
+            self._file = None
+        self._file = open(self.path, "rb")  # noqa: SIM115 - held open for the life of the bank
 
     def _parse(self):
         head = self._read(0, 12)
@@ -667,17 +695,24 @@ class SoundFont(object):
             out[:size] = self._smpl[start * 2 : end * 2]
             return
         offset = self._smpl_offset + start * 2
+        try:
+            self._read_into(out, offset, size)
+        except OSError:
+            # Handles from a mount that has gone: see `_reopen`.
+            self._reopen()
+            self._read_into(out, offset, size)
+
+    def _read_into(self, out, offset, size):
         reader = self._reader(offset)
         f = reader[0]
         self.sought = reader[1] != offset
+        reader[1] = -1  # until the read is whole, where the handle is is unknown
         if self.sought:
             f.seek(offset)
-        reader[1] = offset
         got = 0
         while got < size:
             n = f.readinto(out[got:size])
             if not n:
-                reader[1] = -1  # where it stopped is unknown: seek next time
                 raise SoundFontError("truncated at %d" % (offset + got))
             got += n
         reader[1] = offset + size
