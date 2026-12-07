@@ -50,6 +50,9 @@ import struct
 #: Keys (bank, program, key) whose regions a bank keeps built: building one
 #: is most of what a note costs on a board.
 REGION_CACHE = 512
+#: Velocities of one key whose regions a bank keeps picked out: a piano has
+#: a layer for each velocity range, looked through on every note otherwise.
+VELOCITIES_KEPT = 16
 
 #: Handles a bank keeps open on its file for reading samples. Each read
 #: takes the handle that sits closest before it, so the file moves forward:
@@ -335,7 +338,12 @@ class SoundFont(object):
         self._ibag = None
         self._igen = None
         self._index = {}  # (bank, program) -> [candidate, ...]
-        self._built = {}  # (bank, program, key) -> [[candidate, Region or None], ...]
+        # bank -> program -> key -> [[[candidate, Region or None], ...],
+        # {velocity: what regions() returned}], a plain number at each level:
+        # MicroPython hashes a tuple as the sum of its items, so keys such as
+        # (0, 0, 60), (0, 1, 59) and (0, 2, 58) would share one hash.
+        self._built = {}
+        self._built_count = 0
         try:
             self._parse()
             if self._data is not None:
@@ -638,25 +646,47 @@ class SoundFont(object):
         Raises KeyError for a preset the bank does not have. An empty list
         means the preset has nothing for that key and velocity. The regions
         are kept for the next note on the same key (up to `REGION_CACHE`
-        keys), so they are shared: read them, don't change them.
+        keys), and the list for the next note at the same velocity, so both
+        are shared: read them, don't change them.
         """
-        built = self._built.get((bank, program, key))
-        if built is None:
+        slot = None
+        programs = self._built.get(bank)
+        if programs is not None:
+            keys = programs.get(program)
+            if keys is not None:
+                slot = keys.get(key)
+        if slot is not None:
+            out = slot[1].get(velocity)
+            if out is not None:
+                return out
+        else:
             candidates = self._index.get((bank, program))
             if candidates is None:
                 candidates = self._index_preset((bank, program))
-            if len(self._built) >= REGION_CACHE:
+            if self._built_count >= REGION_CACHE:
                 self._built.clear()
+                self._built_count = 0
             built = [[c, None] for c in candidates if c[0] <= key <= c[1]]
-            self._built[(bank, program, key)] = built
+            programs = self._built.get(bank)
+            if programs is None:
+                programs = self._built[bank] = {}
+            keys = programs.get(program)
+            if keys is None:
+                keys = programs[program] = {}
+            slot = keys[key] = [built, {}]
+            self._built_count += 1
         out = []
-        for entry in built:
+        for entry in slot[0]:
             c = entry[0]
             if c[2] <= velocity <= c[3]:
                 region = entry[1]
                 if region is None:
                     region = entry[1] = self._region(c[0], c[1], c[2], c[3], c[4], c[5], key)
                 out.append(region)
+        picked = slot[1]
+        if len(picked) >= VELOCITIES_KEPT:
+            picked.clear()
+        picked[velocity] = out
         return out
 
     def read_sample(self, sample, start=None, end=None):
