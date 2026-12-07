@@ -187,8 +187,14 @@ PERCUSSION_BANK = 128
 #: answers each of them, with the nearest voice it has when a pad has none.
 PAD_LOW, PAD_HIGH = 36, 51
 
-#: A voice's state in its slot: the key is down, the key is up and the
-#: release is sounding, or faded to silence for the reserve.
+#: The regions of one sample whose buffer() a bank keeps: a sample is shared
+#: by a few keys' regions, and the font builds them again once its own cache
+#: of them is full.
+REGIONS_KEPT = 32
+
+#: A voice's state in its slot: the key is down, or the key is up and the
+#: release is sounding. A voice faded out for the reserve frees its slot, so
+#: no slot is ever `FADED`; the name stays for code that compares with it.
 HELD, RELEASING, FADED = 0, 1, 2
 
 #: Voices a shared pool has unless told otherwise: what a General MIDI
@@ -432,7 +438,9 @@ class _Bank(object):
     def __init__(self, font, cache_bytes=None):
         self.font = font
         self.in_place = _plays_in_place(font)
-        self.samples = {}  # shdr index -> [offset, frames, index] in the arena
+        # shdr index -> [offset, frames, index, {region: buffer()}] in the arena:
+        # what buffer() made of each region goes with the sample when it does.
+        self.samples = {}
         self.presets = {}  # (bank, program) -> name
         for bank, program, name in font.presets():
             self.presets[(bank, program)] = name
@@ -689,7 +697,7 @@ class _Bank(object):
                 return self._outside(sample, frames, reader)
             slab, at = divmod(pos, self._slab)
             dest = self._bytes[slab][at * 2 : (at + frames) * 2]
-            entry = [pos, frames, index]
+            entry = [pos, frames, index, {}]
             done = self._read_for_note(sample, dest, reader)
             if done < frames:
                 self._partial.append([entry, sample, done, dest])
@@ -869,8 +877,24 @@ class _Bank(object):
 
     def buffer(self, region):
         """The frames a region plays and its loop points within them; None
-        when there was no memory to read them into."""
+        when there was no memory to read them into. Kept with the sample in
+        the arena, for the next note on that region."""
         sample = region.sample
+        entry = self.samples.get(sample.index)
+        if entry is not None:
+            made = entry[3].get(region)
+            if made is not None:
+                return made
+        made = self._buffer(region, sample)
+        entry = self.samples.get(sample.index)
+        if entry is not None and made is not None:
+            kept = entry[3]
+            if len(kept) >= REGIONS_KEPT:
+                kept.clear()  # regions built again after the font's cache let go of them
+            kept[region] = made
+        return made
+
+    def _buffer(self, region, sample):
         pcm, unit = self._sample(sample)
         if pcm is None:
             return None
@@ -1087,30 +1111,27 @@ class Voices(object):
         return n
 
     def keep_free(self):
-        """Stop the oldest releasing voices until `reserve` are free."""
+        """Stop the oldest releasing voices until `reserve` are free.
+
+        Called for every note, so the count of free slots is the list's own,
+        and the releasing voices are looked at only when some must go: in
+        one pass, oldest first, the lower slot first between the two halves
+        of a stereo pair."""
         slots = self.slots
-        ready = 0
-        for slot in slots:
-            if slot is None or slot[2] == FADED:
-                ready += 1
+        short = self.reserve - slots.count(None)
+        if short <= 0:
+            return
+        releasing = []
+        for i in range(len(slots)):
+            slot = slots[i]
+            if slot is not None and slot[2] == RELEASING:
+                releasing.append((slot[1], i))
+        releasing.sort()
         voice = self.voice
-        while ready < self.reserve:
-            victim = None
-            oldest = 0
-            for i, slot in enumerate(slots):
-                if (
-                    slot is not None
-                    and slot[2] == RELEASING
-                    and (victim is None or slot[1] < oldest)
-                ):
-                    victim = i
-                    oldest = slot[1]
-            if victim is None:
-                return
-            voice[victim].stop()
-            _free(slots, victim)
+        for _serial, i in releasing[:short]:
+            voice[i].stop()
+            _free(slots, i)
             self.faded += 1
-            ready += 1
 
     def playing(self, i):
         """Whether voice `i` is sounding, or will be once the queue leaves."""
@@ -1340,21 +1361,18 @@ class _Player(object):
 
     def _allocate(self):
         slots = self.slots
-        for i, slot in enumerate(slots):
-            if slot is None:
-                return i
-        # Every voice busy: the oldest faded one, which is silent, then the
-        # oldest releasing one, then the oldest.
+        if None in slots:
+            return slots.index(None)
+        # Every voice busy: the oldest releasing one, then the oldest.
         victim = None
-        for state in (FADED, RELEASING, HELD):
+        for state in (RELEASING, HELD):
             for i, slot in enumerate(slots):
                 if slot[2] == state and (victim is None or slot[1] < slots[victim][1]):
                     victim = i
             if victim is not None:
                 break
         pool = self.pool
-        if state != FADED:
-            pool.stolen += 1
+        pool.stolen += 1
         if state == HELD:
             pool.cut += 1
         # No stop(): the play() that follows hands what the voice was
