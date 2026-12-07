@@ -1150,7 +1150,8 @@ class Voices(object):
         collecting = together and gc.isenabled()
         if collecting:
             gc.disable()
-        parked = together and _park()
+        if together:
+            _park()
         first = None
         try:
             for fn, args, kw in queue:
@@ -1163,7 +1164,10 @@ class Voices(object):
                     if first is None:
                         first = e
         finally:
-            if parked:
+            # Whatever park() said: on some firmware a park that timed out
+            # still lands at the next block boundary, with nothing else to
+            # let the pump go.
+            if together:
                 _unpark()
             if collecting:
                 gc.enable()

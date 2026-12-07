@@ -1549,6 +1549,9 @@ def _park():
     if not audiopump.running():
         return None
     if not audiopump.park():
+        # Withdrawn: on some firmware a park that timed out still lands at the
+        # next block boundary, and the pump would stay parked for good.
+        audiopump.unpark()
         raise RuntimeError("the audio pump did not park; the patch is unchanged")
     return audiopump.unpark
 

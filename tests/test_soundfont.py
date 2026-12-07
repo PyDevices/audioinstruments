@@ -891,6 +891,21 @@ class SharedVoicesTest(unittest.TestCase):
         finally:
             soundfont._park, soundfont._unpark = park, unpark
 
+    def test_a_park_that_timed_out_is_withdrawn_after_a_flush(self):
+        """park() said no, but on some firmware the request still stands:
+        the flush unparks all the same, or the pump stays parked."""
+        seen = []
+        park, unpark = soundfont._park, soundfont._unpark
+        soundfont._park = lambda: seen.append("park") and False
+        soundfont._unpark = lambda: seen.append("unpark")
+        try:
+            with self.voices.deferred():
+                self.voices._queue.append((lambda: seen.append("write"), (), None))
+                self.voices._queue.append((lambda: seen.append("write"), (), None))
+            self.assertEqual(seen, ["park", "write", "write", "unpark"])
+        finally:
+            soundfont._park, soundfont._unpark = park, unpark
+
     def test_a_pool_of_another_format_is_refused(self):
         other = soundfont.Voices(44100, 2, voice_count=4)
         try:
