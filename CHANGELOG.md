@@ -2,6 +2,14 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.6.dev0 (2026-12-07)
+
+- SoundFont: zero a sample's unread part without copying the zeros (#184)
+- soundfont: a note costs less interpreter time and sounds the same (#183)
+- soundfont: closing a bank whose card was remounted closes all of it (#180)
+- soundfont, graph: a park that timed out no longer leaves the pump parked (#181)
+- soundfont: banks keep playing after the card is mounted again (#179)
+
 ## v0.5.5 (2026-12-04)
 
 - CI: test against audiodsp 0.6.19 (#177)
