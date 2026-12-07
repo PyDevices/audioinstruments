@@ -40,6 +40,23 @@ def _no_file(path):
     raise OSError(path)
 
 
+class SilenceTest(unittest.TestCase):
+    def test_silence_zeroes_without_a_copy_of_the_zeros(self):
+        import tracemalloc
+
+        size = soundfont.READ_PIECE_BYTES * 2 + 1000
+        dest = memoryview(bytearray(b"\x7f" * size))
+        soundfont._silence(dest[:10])  # the shared zeros, made once
+        tracemalloc.start()
+        try:
+            soundfont._silence(dest)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(bytes(dest), bytes(size))
+        self.assertLess(peak, 1024)
+
+
 class SoundFontInstrumentTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
