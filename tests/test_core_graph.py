@@ -314,3 +314,24 @@ def test_a_compile_runs_each_fragment_once():
         assert set(runs.values()) == {1}, runs
     finally:
         inst.deinit()
+
+
+def test_a_park_that_timed_out_is_withdrawn(monkeypatch):
+    """A swap whose park timed out is refused, and the request is taken back:
+    on some firmware it still lands at the next block boundary, and the pump
+    would stay parked with nothing to let it go."""
+    import sys
+    import types
+
+    from audioinstruments._rack.core import graph
+
+    calls = []
+    fake = types.SimpleNamespace(
+        running=lambda: True,
+        park=lambda: calls.append("park") and False,
+        unpark=lambda: calls.append("unpark"),
+    )
+    monkeypatch.setitem(sys.modules, "audiopump", fake)
+    with pytest.raises(RuntimeError):
+        graph._park()
+    assert calls == ["park", "unpark"]
