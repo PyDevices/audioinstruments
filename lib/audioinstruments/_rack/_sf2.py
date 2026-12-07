@@ -288,6 +288,13 @@ class Region(object):
         )
 
 
+def _close(f):
+    try:
+        f.close()
+    except OSError:
+        pass  # a handle from a mount that has gone: nothing left to close
+
+
 class SoundFont(object):
     """A SoundFont 2 bank open for reading.
 
@@ -347,11 +354,14 @@ class SoundFont(object):
             raise
 
     def close(self):
+        """Close every handle on the file. A handle that can't close, such
+        as one from a mount that has gone, is let go all the same, so
+        `close` always leaves the bank with none."""
         for reader in self._readers:
-            reader[0].close()
+            _close(reader[0])
         self._readers = []
         if self._file is not None:
-            self._file.close()
+            _close(self._file)
             self._file = None
 
     def __enter__(self):
@@ -387,18 +397,7 @@ class SoundFont(object):
         OSError while the file itself reads fine. A fresh open is the whole
         repair, and a file that has really gone raises from the open.
         """
-        for reader in self._readers:
-            try:
-                reader[0].close()
-            except OSError:
-                pass
-        self._readers = []
-        if self._file is not None:
-            try:
-                self._file.close()
-            except OSError:
-                pass
-            self._file = None
+        self.close()
         self._file = open(self.path, "rb")  # noqa: SIM115 - held open for the life of the bank
 
     def _parse(self):

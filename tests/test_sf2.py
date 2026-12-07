@@ -289,6 +289,7 @@ class SoundFontTest(unittest.TestCase):
 
             def close(self):
                 self.f.close()
+                self._check()  # a board's handle won't close either
 
         def remount():
             mount[0].gone = True
@@ -309,6 +310,8 @@ class SoundFontTest(unittest.TestCase):
                     list(bank.read_sample(r.sample, r.start, r.end)), list(range(5, 192))
                 )
                 remount()
+                bank.close()  # every handle dead: none of them raises
+                self.assertEqual((bank._readers, bank._file), ([], None))
                 sf2.open = lambda path, mode="rb": (_ for _ in ()).throw(OSError(2, "ENOENT"))
                 with self.assertRaises(OSError):  # a card really gone still says so
                     bank.read_sample_into(r.sample, buf, r.start, r.end)
