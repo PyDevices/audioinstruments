@@ -123,7 +123,6 @@ from ._component import (
     EVENT_PARAMETER,
     EVENT_PITCH_BEND,
     Instrument,
-    key_of,
 )
 from ._sf2 import SoundFont as _SoundFont
 
@@ -191,6 +190,11 @@ PAD_LOW, PAD_HIGH = 36, 51
 #: by a few keys' regions, and the font builds them again once its own cache
 #: of them is full.
 REGIONS_KEPT = 32
+
+#: The notes' worth of regions a bank keeps worked out for `note_on`, each
+#: list of regions the font hands back with what its voices are told: a
+#: note it has seen before reads one tuple a region and starts.
+PLANS_KEPT = 128
 
 #: A voice's state in its slot: the key is down, or the key is up and the
 #: release is sounding. A voice faded out for the reserve frees its slot, so
@@ -316,6 +320,37 @@ def _panned(region_pan, offset):
 
 
 # --- finding and sharing a bank --------------------------------------------
+
+
+def _plan(region, frames):
+    """What every note on `region` tells its voice, worked out once: its
+    frames, the arguments to `play()` that are the region's own, and the
+    numbers the rest are made from."""
+    pcm, loop_start, loop_end, mode = frames
+    kw = {
+        "rate": region.sample_rate,
+        "loop_start": loop_start,
+        "loop_end": loop_end,
+        "loop_mode": mode,
+        "delay": region.delay,
+        "hold": region.hold,
+        "decay": region.decay,
+        "sustain": region.sustain,
+    }
+    velocity = region.velocity / 127.0 if 0 <= region.velocity <= 127 else -1.0
+    return (
+        pcm,
+        kw,
+        region.attenuation**ATTENUATION_SCALE,
+        velocity,
+        region.pitch_ratio,
+        region.pan,
+        region.attack,
+        region.release,
+        region.exclusive_class,
+        region.sample.index,
+        region.sample_rate,
+    )
 
 
 def _getenv(name):
@@ -474,6 +509,8 @@ class _Bank(object):
         self._piece = 2048  # bytes to the next piece, from the speed reads have had
         #: Samples a note-on started playing before they were all read.
         self.partial_reads = 0
+        self._plans = {}  # id(regions) -> (regions, generation, plans, exclusive classes)
+        self._generation = 0  # moves on each time a sample leaves the arena
 
     @property
     def cache_bytes(self):
@@ -497,6 +534,8 @@ class _Bank(object):
         taken again at half the size, down to the largest sample: a board's
         heap may have no 1 MB block left but several of 300 KB."""
         self.evicted += len(self._order)
+        self._generation += 1
+        self._plans = {}
         self._retire()
         if self.in_place:
             self._slabs = []
@@ -632,6 +671,7 @@ class _Bank(object):
                 break
         self._order.remove(entry)
         del self.samples[entry[2]]
+        self._generation += 1
         self.cached -= entry[1] * 2
         self.evicted += 1
 
@@ -894,6 +934,26 @@ class _Bank(object):
             kept[region] = made
         return made
 
+    def planned(self, regions):
+        """`(regions, generation, plans, classes)` as `keep_plans()` kept it
+        for this list of regions, while every frame it points at is still
+        where it was read; None when the note has to work it out again."""
+        kept = self._plans.get(id(regions))
+        if kept is not None and kept[0] is regions and kept[1] == self._generation:
+            return kept
+        return None
+
+    def keep_plans(self, regions, generation, plans, classes):
+        """Keep what a note worked out for `regions`, unless a sample left
+        the arena since `generation`, when part of it may point at another."""
+        if generation != self._generation:
+            return
+        kept = self._plans
+        if len(kept) >= PLANS_KEPT:
+            kept.clear()
+        # The list itself is kept beside its id, so the id is never another's.
+        kept[id(regions)] = (regions, generation, plans, classes)
+
     def _buffer(self, region, sample):
         pcm, unit = self._sample(sample)
         if pcm is None:
@@ -1116,12 +1176,34 @@ class Voices(object):
         """Stop the oldest releasing voices until `reserve` are free.
 
         Called for every note, so the count of free slots is the list's own,
-        and the releasing voices are looked at only when some must go: in
-        one pass, oldest first, the lower slot first between the two halves
-        of a stereo pair."""
+        and the releasing voices are looked at only when some must go,
+        oldest first, the lower slot first between the two halves of a
+        stereo pair."""
         slots = self.slots
         short = self.reserve - slots.count(None)
         if short <= 0:
+            return
+        voice = self.voice
+        if short <= 2:
+            # A note's one or two regions: pick the oldest that many times,
+            # which allocates nothing, where a sort of them all would.
+            for _ in range(short):
+                oldest = -1
+                serial = 0
+                for i in range(len(slots)):
+                    slot = slots[i]
+                    if (
+                        slot is not None
+                        and slot[2] == RELEASING
+                        and (oldest < 0 or slot[1] < serial)
+                    ):
+                        oldest = i
+                        serial = slot[1]
+                if oldest < 0:
+                    return
+                voice[oldest].stop()
+                _free(slots, oldest)
+                self.faded += 1
             return
         releasing = []
         for i in range(len(slots)):
@@ -1129,7 +1211,6 @@ class Voices(object):
             if slot is not None and slot[2] == RELEASING:
                 releasing.append((slot[1], i))
         releasing.sort()
-        voice = self.voice
         for _serial, i in releasing[:short]:
             voice[i].stop()
             _free(slots, i)
@@ -1248,6 +1329,15 @@ class _Queued(object):
 
     def play(self, buffer, **kw):
         self._send(self._voice.play, (buffer,), kw, True)
+
+    def start(self, buffer, kw):
+        """`play(buffer, **kw)`, with the keywords as a dict of its own."""
+        queue = self._pool._queue
+        if queue is None:
+            self._voice.play(buffer, **kw)
+            return
+        queue.append((self._voice.play, (buffer,), kw))
+        self._pool._pending[self._index] = True
 
     def release(self):
         self._send(self._voice.release, ())
@@ -1389,10 +1479,32 @@ class _Player(object):
                 self._free(i)
 
     def note_on(self, key, pitch, velocity, detune):
-        self.release(key)
-        self._collect()
+        if key in self.held or key in self.sustained:
+            self.release(key)
+        pool = self.pool
+        slots = self.slots
+        # _collect(), and on the way the two oldest releasing voices, which
+        # are the ones the reserve fades once this note has its voices.
+        voices = self.sampler.voice
+        pending = pool._pending
+        oldest = second = -1
+        oldest_serial = second_serial = 0
+        for i in range(len(slots)):
+            slot = slots[i]
+            if slot is None:
+                continue
+            if not voices[i].playing and not pending.get(i):
+                _free(slots, i)
+            elif slot[2] == RELEASING:
+                serial = slot[1]
+                if oldest < 0 or serial < oldest_serial:
+                    second, second_serial = oldest, oldest_serial
+                    oldest, oldest_serial = i, serial
+                elif second < 0 or serial < second_serial:
+                    second, second_serial = i, serial
+        bank = self.bank
         try:
-            regions = self.bank.font.regions(
+            regions = bank.font.regions(
                 self.bank_number, self.program, pitch, int(velocity * 127 + 0.5)
             )
         except KeyError:
@@ -1401,61 +1513,94 @@ class _Player(object):
             regions = self._nearest_pad(pitch, velocity)
         if not regions:
             return
-        pool = self.pool
         pool.serial += 1
         serial = pool.serial
-        voices = self.pool.voice
+        voices = pool.voice
         detune_ratio = 2.0 ** (detune / 12.0) if detune else 1.0
+        tune = self.tune
+        bend = self.bend
+        volume = self.volume
+        controller_gain = self.controller_gain
+        pool_gain = pool.gain
+        attack_scale = self.attack_scale
+        release_scale = self.release_scale
+        offset = self.pan
+        kept = bank.planned(regions)
+        if kept is None:
+            generation = bank._generation
+            plans = []
+            classes = []
+            for region in regions:
+                if region.exclusive_class and region.exclusive_class not in classes:
+                    classes.append(region.exclusive_class)
+        else:
+            plans = kept[2]
+            classes = kept[3]
         # Choke before any of this note's regions start, so a stereo pair
         # in one class does not stop its own other half.
-        for region in regions:
-            if region.exclusive_class:
-                self._choke(region.exclusive_class)
+        for exclusive_class in classes:
+            self._choke(exclusive_class)
         indices = []
-        for region in regions:
-            frames = self.bank.buffer(region)
-            if frames is None:
-                continue
-            pcm, loop_start, loop_end, mode = frames
-            vel = velocity
-            if 0 <= region.velocity <= 127:
-                vel = region.velocity / 127.0
-            level = (region.attenuation**ATTENUATION_SCALE) * vel * vel
-            ratio = region.pitch_ratio * detune_ratio
-            i = self._allocate()
-            voices[i].play(
-                pcm,
-                rate=region.sample_rate,
-                pitch=ratio * self.tune * self.bend,
-                loop_start=loop_start,
-                loop_end=loop_end,
-                loop_mode=mode,
-                level=level * self.volume * self.controller_gain * pool.gain,
-                pan=_panned(region.pan, self.pan),
-                delay=region.delay,
-                attack=region.attack * self.attack_scale,
-                hold=region.hold,
-                decay=region.decay,
-                sustain=region.sustain,
-                release=region.release * self.release_scale,
-            )
-            self.bank.hold(
-                voices[i], region.sample.index, region.sample_rate * ratio * self.tune * self.bend
-            )
-            self.slots[i] = [
-                key,
-                serial,
-                HELD,
-                region.exclusive_class,
-                level,
-                ratio,
-                region.pan,
-                self,
-            ]
+        for n in range(len(regions)):
+            if kept is None:
+                region = regions[n]
+                frames = bank.buffer(region)
+                if frames is None:
+                    continue
+                plan = _plan(region, frames)
+                if bank.in_place or region.sample.index in bank.samples:
+                    plans.append(plan)
+                else:
+                    generation = None  # a buffer of its own, for this note only
+            else:
+                plan = plans[n]
+            pcm, kw, attenuation, vel, ratio, pan, attack, release, exclusive, index, rate = plan
+            if vel < 0.0:
+                vel = velocity
+            level = attenuation * vel * vel
+            ratio *= detune_ratio
+            kw = kw.copy()
+            kw["pitch"] = ratio * tune * bend
+            kw["level"] = level * volume * controller_gain * pool_gain
+            panned = pan + offset  # _panned(), without the call
+            if panned < -1.0:
+                panned = -1.0
+            elif panned > 1.0:
+                panned = 1.0
+            kw["pan"] = panned
+            kw["attack"] = attack * attack_scale
+            kw["release"] = release * release_scale
+            i = slots.index(None) if None in slots else self._allocate()
+            voice = voices[i]
+            voice.start(pcm, kw)
+            bank.hold(voice, index, rate * ratio * tune * bend)
+            slots[i] = [key, serial, HELD, exclusive, level, ratio, pan, self]
             indices.append(i)
+        if kept is None and generation is not None and len(plans) == len(regions):
+            bank.keep_plans(regions, generation, plans, classes)
         self.held[key] = indices
-        if pool.reserve:
-            pool.keep_free()
+        reserve = pool.reserve
+        if reserve:
+            # Voices.keep_free(), from the two oldest found above while they
+            # are still the oldest: a steal or a choke since may have taken
+            # one, and then the pool looks again.
+            short = reserve - slots.count(None)
+            if short > 0 and oldest >= 0:
+                slot = slots[oldest]
+                if slot is not None and slot[1] == oldest_serial:
+                    voices[oldest].stop()
+                    _free(slots, oldest)
+                    pool.faded += 1
+                    short -= 1
+                    if short > 0 and second >= 0:
+                        slot = slots[second]
+                        if slot is not None and slot[1] == second_serial:
+                            voices[second].stop()
+                            _free(slots, second)
+                            pool.faded += 1
+                            short -= 1
+            if short > 0:
+                pool.keep_free()
 
     def _nearest_pad(self, pitch, velocity):
         """The regions of the nearest pad key to `pitch` that the kit has a
@@ -1568,9 +1713,10 @@ class _Player(object):
 
     def _take(self, event_type, channel, note_id, data0, value0, value1):
         if event_type == EVENT_NOTE_ON and value0 > 0.0:
-            self.note_on(key_of(channel, note_id, data0), data0, value0, value1)
+            # key_of(), without the call
+            self.note_on((channel, note_id if note_id >= 0 else data0), data0, value0, value1)
         elif event_type in (EVENT_NOTE_OFF, EVENT_NOTE_ON):
-            key = key_of(channel, note_id, data0)
+            key = (channel, note_id if note_id >= 0 else data0)
             if channel in self.pedal and key in self.held:
                 self.sustained.add(key)  # sounds on until the pedal lifts
             else:

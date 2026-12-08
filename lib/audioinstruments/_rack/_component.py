@@ -181,14 +181,22 @@ class Instrument:
     def note_on(self, pitch, velocity=127, detune=0.0, channel=0, note_id=-1, sample_position=0):
         """Play ``pitch`` at ``velocity`` (0-127). A zero velocity releases,
         as it does on the wire. ``detune`` offsets the pitch in semitones."""
-        self._check_live()
-        pitch = _midi_value(pitch, "pitch")
-        velocity = _midi_value(velocity, "velocity")
-        channel = _channel(channel)
-        note_id = _note_id(note_id)
+        if self._deinited:
+            self._check_live()
+        # The checks below, inline for the plain ints nearly every caller
+        # sends: a board pays tens of microseconds for each call they save.
+        if type(pitch) is not int or not 0 <= pitch <= 127:
+            pitch = _midi_value(pitch, "pitch")
+        if type(velocity) is not int or not 0 <= velocity <= 127:
+            velocity = _midi_value(velocity, "velocity")
+        if type(channel) is not int or not 0 <= channel <= 15:
+            channel = _channel(channel)
+        if type(note_id) is not int or note_id < -1:
+            note_id = _note_id(note_id)
         detune = float(detune)
-        sample_position = _sample_position(sample_position)
-        key = key_of(channel, note_id, pitch)
+        if type(sample_position) is not int or sample_position < 0:
+            sample_position = _sample_position(sample_position)
+        key = (channel, note_id if note_id >= 0 else pitch)  # key_of()
         if velocity > 0:
             self._active[key] = (pitch, note_id)
             self._handle(
@@ -387,7 +395,9 @@ def _tail_value(value):
 
 
 def _midi_value(value, name):
-    if isinstance(value, bool) or not isinstance(value, int):
+    # A plain int, as nearly every caller sends, skips the two isinstance()
+    # calls: a note-on makes five of these checks.
+    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
         raise ValueError("%s must be an integer from 0 through 127" % name)
     if not 0 <= value <= 127:
         raise ValueError("%s must be from 0 through 127" % name)
@@ -408,7 +418,7 @@ def _pitch_bend(value):
 
 
 def _channel(value):
-    if isinstance(value, bool) or not isinstance(value, int):
+    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
         raise ValueError("channel must be an integer from 0 through 15")
     if not 0 <= value <= 15:
         raise ValueError("channel must be from 0 through 15")
@@ -416,7 +426,7 @@ def _channel(value):
 
 
 def _note_id(value):
-    if isinstance(value, bool) or not isinstance(value, int):
+    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
         raise ValueError("note_id must be -1 or a non-negative integer")
     if value < -1:
         raise ValueError("note_id must be -1 or non-negative")
@@ -424,7 +434,7 @@ def _note_id(value):
 
 
 def _sample_position(value):
-    if isinstance(value, bool) or not isinstance(value, int):
+    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
         raise ValueError("sample_position must be a non-negative integer")
     if value < 0:
         raise ValueError("sample_position must be non-negative")

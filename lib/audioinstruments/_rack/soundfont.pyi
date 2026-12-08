@@ -43,6 +43,7 @@ PERCUSSION_BANK: int
 PAD_LOW: int
 PAD_HIGH: int
 REGIONS_KEPT: int
+PLANS_KEPT: int
 HELD: int
 RELEASING: int
 FADED: int
