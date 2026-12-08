@@ -123,7 +123,6 @@ from ._component import (
     EVENT_PARAMETER,
     EVENT_PITCH_BEND,
     Instrument,
-    key_of,
 )
 from ._sf2 import SoundFont as _SoundFont
 
@@ -1177,9 +1176,9 @@ class Voices(object):
         """Stop the oldest releasing voices until `reserve` are free.
 
         Called for every note, so the count of free slots is the list's own,
-        and the releasing voices are looked at only when some must go: in
-        one pass, oldest first, the lower slot first between the two halves
-        of a stereo pair."""
+        and the releasing voices are looked at only when some must go,
+        oldest first, the lower slot first between the two halves of a
+        stereo pair."""
         slots = self.slots
         short = self.reserve - slots.count(None)
         if short <= 0:
@@ -1193,7 +1192,11 @@ class Voices(object):
                 serial = 0
                 for i in range(len(slots)):
                     slot = slots[i]
-                    if slot is not None and slot[2] == RELEASING and (oldest < 0 or slot[1] < serial):
+                    if (
+                        slot is not None
+                        and slot[2] == RELEASING
+                        and (oldest < 0 or slot[1] < serial)
+                    ):
                         oldest = i
                         serial = slot[1]
                 if oldest < 0:
@@ -1478,7 +1481,27 @@ class _Player(object):
     def note_on(self, key, pitch, velocity, detune):
         if key in self.held or key in self.sustained:
             self.release(key)
-        self._collect()
+        pool = self.pool
+        slots = self.slots
+        # _collect(), and on the way the two oldest releasing voices, which
+        # are the ones the reserve fades once this note has its voices.
+        voices = self.sampler.voice
+        pending = pool._pending
+        oldest = second = -1
+        oldest_serial = second_serial = 0
+        for i in range(len(slots)):
+            slot = slots[i]
+            if slot is None:
+                continue
+            if not voices[i].playing and not pending.get(i):
+                _free(slots, i)
+            elif slot[2] == RELEASING:
+                serial = slot[1]
+                if oldest < 0 or serial < oldest_serial:
+                    second, second_serial = oldest, oldest_serial
+                    oldest, oldest_serial = i, serial
+                elif second < 0 or serial < second_serial:
+                    second, second_serial = i, serial
         bank = self.bank
         try:
             regions = bank.font.regions(
@@ -1490,11 +1513,9 @@ class _Player(object):
             regions = self._nearest_pad(pitch, velocity)
         if not regions:
             return
-        pool = self.pool
         pool.serial += 1
         serial = pool.serial
         voices = pool.voice
-        slots = self.slots
         detune_ratio = 2.0 ** (detune / 12.0) if detune else 1.0
         tune = self.tune
         bend = self.bend
@@ -1541,10 +1562,15 @@ class _Player(object):
             kw = kw.copy()
             kw["pitch"] = ratio * tune * bend
             kw["level"] = level * volume * controller_gain * pool_gain
-            kw["pan"] = _panned(pan, offset)
+            panned = pan + offset  # _panned(), without the call
+            if panned < -1.0:
+                panned = -1.0
+            elif panned > 1.0:
+                panned = 1.0
+            kw["pan"] = panned
             kw["attack"] = attack * attack_scale
             kw["release"] = release * release_scale
-            i = self._allocate()
+            i = slots.index(None) if None in slots else self._allocate()
             voice = voices[i]
             voice.start(pcm, kw)
             bank.hold(voice, index, rate * ratio * tune * bend)
@@ -1553,8 +1579,28 @@ class _Player(object):
         if kept is None and generation is not None and len(plans) == len(regions):
             bank.keep_plans(regions, generation, plans, classes)
         self.held[key] = indices
-        if pool.reserve:
-            pool.keep_free()
+        reserve = pool.reserve
+        if reserve:
+            # Voices.keep_free(), from the two oldest found above while they
+            # are still the oldest: a steal or a choke since may have taken
+            # one, and then the pool looks again.
+            short = reserve - slots.count(None)
+            if short > 0 and oldest >= 0:
+                slot = slots[oldest]
+                if slot is not None and slot[1] == oldest_serial:
+                    voices[oldest].stop()
+                    _free(slots, oldest)
+                    pool.faded += 1
+                    short -= 1
+                    if short > 0 and second >= 0:
+                        slot = slots[second]
+                        if slot is not None and slot[1] == second_serial:
+                            voices[second].stop()
+                            _free(slots, second)
+                            pool.faded += 1
+                            short -= 1
+            if short > 0:
+                pool.keep_free()
 
     def _nearest_pad(self, pitch, velocity):
         """The regions of the nearest pad key to `pitch` that the kit has a
@@ -1667,9 +1713,10 @@ class _Player(object):
 
     def _take(self, event_type, channel, note_id, data0, value0, value1):
         if event_type == EVENT_NOTE_ON and value0 > 0.0:
-            self.note_on(key_of(channel, note_id, data0), data0, value0, value1)
+            # key_of(), without the call
+            self.note_on((channel, note_id if note_id >= 0 else data0), data0, value0, value1)
         elif event_type in (EVENT_NOTE_OFF, EVENT_NOTE_ON):
-            key = key_of(channel, note_id, data0)
+            key = (channel, note_id if note_id >= 0 else data0)
             if channel in self.pedal and key in self.held:
                 self.sustained.add(key)  # sounds on until the pedal lifts
             else:

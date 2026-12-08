@@ -181,14 +181,22 @@ class Instrument:
     def note_on(self, pitch, velocity=127, detune=0.0, channel=0, note_id=-1, sample_position=0):
         """Play ``pitch`` at ``velocity`` (0-127). A zero velocity releases,
         as it does on the wire. ``detune`` offsets the pitch in semitones."""
-        self._check_live()
-        pitch = _midi_value(pitch, "pitch")
-        velocity = _midi_value(velocity, "velocity")
-        channel = _channel(channel)
-        note_id = _note_id(note_id)
+        if self._deinited:
+            self._check_live()
+        # The checks below, inline for the plain ints nearly every caller
+        # sends: a board pays tens of microseconds for each call they save.
+        if type(pitch) is not int or not 0 <= pitch <= 127:
+            pitch = _midi_value(pitch, "pitch")
+        if type(velocity) is not int or not 0 <= velocity <= 127:
+            velocity = _midi_value(velocity, "velocity")
+        if type(channel) is not int or not 0 <= channel <= 15:
+            channel = _channel(channel)
+        if type(note_id) is not int or note_id < -1:
+            note_id = _note_id(note_id)
         detune = float(detune)
-        sample_position = _sample_position(sample_position)
-        key = key_of(channel, note_id, pitch)
+        if type(sample_position) is not int or sample_position < 0:
+            sample_position = _sample_position(sample_position)
+        key = (channel, note_id if note_id >= 0 else pitch)  # key_of()
         if velocity > 0:
             self._active[key] = (pitch, note_id)
             self._handle(
