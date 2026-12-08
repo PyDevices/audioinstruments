@@ -298,6 +298,21 @@ def _close(f):
         pass  # a handle from a mount that has gone: nothing left to close
 
 
+def _layers(built):
+    """The velocities above 0 where the regions a key plays change, sorted;
+    None when every one of them plays at every velocity."""
+    edges = set()
+    for entry in built:
+        c = entry[0]
+        if c[2] > 0:
+            edges.add(c[2])
+        if c[3] < 127:
+            edges.add(c[3] + 1)
+    if not edges:
+        return None
+    return sorted(edges)
+
+
 class SoundFont(object):
     """A SoundFont 2 bank open for reading.
 
@@ -655,11 +670,7 @@ class SoundFont(object):
             keys = programs.get(program)
             if keys is not None:
                 slot = keys.get(key)
-        if slot is not None:
-            out = slot[1].get(velocity)
-            if out is not None:
-                return out
-        else:
+        if slot is None:
             candidates = self._index.get((bank, program))
             if candidates is None:
                 candidates = self._index_preset((bank, program))
@@ -673,8 +684,24 @@ class SoundFont(object):
             keys = programs.get(program)
             if keys is None:
                 keys = programs[program] = {}
-            slot = keys[key] = [built, {}]
+            slot = keys[key] = [built, {}, _layers(built)]
             self._built_count += 1
+        # The velocities where the key's layers start and stop: between two
+        # of them every velocity picks the same regions, so the list is kept
+        # once for all of them, and a key with one layer keeps one list.
+        layers = slot[2]
+        if layers is None:
+            velocity = 0
+        else:
+            low = 0
+            for edge in layers:
+                if edge > velocity:
+                    break
+                low = edge
+            velocity = low
+        out = slot[1].get(velocity)
+        if out is not None:
+            return out
         out = []
         for entry in slot[0]:
             c = entry[0]

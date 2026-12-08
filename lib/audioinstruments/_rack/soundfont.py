@@ -192,6 +192,11 @@ PAD_LOW, PAD_HIGH = 36, 51
 #: of them is full.
 REGIONS_KEPT = 32
 
+#: The notes' worth of regions a bank keeps worked out for `note_on`, each
+#: list of regions the font hands back with what its voices are told: a
+#: note it has seen before reads one tuple a region and starts.
+PLANS_KEPT = 128
+
 #: A voice's state in its slot: the key is down, or the key is up and the
 #: release is sounding. A voice faded out for the reserve frees its slot, so
 #: no slot is ever `FADED`; the name stays for code that compares with it.
@@ -316,6 +321,37 @@ def _panned(region_pan, offset):
 
 
 # --- finding and sharing a bank --------------------------------------------
+
+
+def _plan(region, frames):
+    """What every note on `region` tells its voice, worked out once: its
+    frames, the arguments to `play()` that are the region's own, and the
+    numbers the rest are made from."""
+    pcm, loop_start, loop_end, mode = frames
+    kw = {
+        "rate": region.sample_rate,
+        "loop_start": loop_start,
+        "loop_end": loop_end,
+        "loop_mode": mode,
+        "delay": region.delay,
+        "hold": region.hold,
+        "decay": region.decay,
+        "sustain": region.sustain,
+    }
+    velocity = region.velocity / 127.0 if 0 <= region.velocity <= 127 else -1.0
+    return (
+        pcm,
+        kw,
+        region.attenuation**ATTENUATION_SCALE,
+        velocity,
+        region.pitch_ratio,
+        region.pan,
+        region.attack,
+        region.release,
+        region.exclusive_class,
+        region.sample.index,
+        region.sample_rate,
+    )
 
 
 def _getenv(name):
@@ -474,6 +510,8 @@ class _Bank(object):
         self._piece = 2048  # bytes to the next piece, from the speed reads have had
         #: Samples a note-on started playing before they were all read.
         self.partial_reads = 0
+        self._plans = {}  # id(regions) -> (regions, generation, plans, exclusive classes)
+        self._generation = 0  # moves on each time a sample leaves the arena
 
     @property
     def cache_bytes(self):
@@ -497,6 +535,8 @@ class _Bank(object):
         taken again at half the size, down to the largest sample: a board's
         heap may have no 1 MB block left but several of 300 KB."""
         self.evicted += len(self._order)
+        self._generation += 1
+        self._plans = {}
         self._retire()
         if self.in_place:
             self._slabs = []
@@ -632,6 +672,7 @@ class _Bank(object):
                 break
         self._order.remove(entry)
         del self.samples[entry[2]]
+        self._generation += 1
         self.cached -= entry[1] * 2
         self.evicted += 1
 
@@ -894,6 +935,26 @@ class _Bank(object):
             kept[region] = made
         return made
 
+    def planned(self, regions):
+        """`(regions, generation, plans, classes)` as `keep_plans()` kept it
+        for this list of regions, while every frame it points at is still
+        where it was read; None when the note has to work it out again."""
+        kept = self._plans.get(id(regions))
+        if kept is not None and kept[0] is regions and kept[1] == self._generation:
+            return kept
+        return None
+
+    def keep_plans(self, regions, generation, plans, classes):
+        """Keep what a note worked out for `regions`, unless a sample left
+        the arena since `generation`, when part of it may point at another."""
+        if generation != self._generation:
+            return
+        kept = self._plans
+        if len(kept) >= PLANS_KEPT:
+            kept.clear()
+        # The list itself is kept beside its id, so the id is never another's.
+        kept[id(regions)] = (regions, generation, plans, classes)
+
     def _buffer(self, region, sample):
         pcm, unit = self._sample(sample)
         if pcm is None:
@@ -1123,13 +1184,30 @@ class Voices(object):
         short = self.reserve - slots.count(None)
         if short <= 0:
             return
+        voice = self.voice
+        if short <= 2:
+            # A note's one or two regions: pick the oldest that many times,
+            # which allocates nothing, where a sort of them all would.
+            for _ in range(short):
+                oldest = -1
+                serial = 0
+                for i in range(len(slots)):
+                    slot = slots[i]
+                    if slot is not None and slot[2] == RELEASING and (oldest < 0 or slot[1] < serial):
+                        oldest = i
+                        serial = slot[1]
+                if oldest < 0:
+                    return
+                voice[oldest].stop()
+                _free(slots, oldest)
+                self.faded += 1
+            return
         releasing = []
         for i in range(len(slots)):
             slot = slots[i]
             if slot is not None and slot[2] == RELEASING:
                 releasing.append((slot[1], i))
         releasing.sort()
-        voice = self.voice
         for _serial, i in releasing[:short]:
             voice[i].stop()
             _free(slots, i)
@@ -1248,6 +1326,15 @@ class _Queued(object):
 
     def play(self, buffer, **kw):
         self._send(self._voice.play, (buffer,), kw, True)
+
+    def start(self, buffer, kw):
+        """`play(buffer, **kw)`, with the keywords as a dict of its own."""
+        queue = self._pool._queue
+        if queue is None:
+            self._voice.play(buffer, **kw)
+            return
+        queue.append((self._voice.play, (buffer,), kw))
+        self._pool._pending[self._index] = True
 
     def release(self):
         self._send(self._voice.release, ())
@@ -1389,10 +1476,12 @@ class _Player(object):
                 self._free(i)
 
     def note_on(self, key, pitch, velocity, detune):
-        self.release(key)
+        if key in self.held or key in self.sustained:
+            self.release(key)
         self._collect()
+        bank = self.bank
         try:
-            regions = self.bank.font.regions(
+            regions = bank.font.regions(
                 self.bank_number, self.program, pitch, int(velocity * 127 + 0.5)
             )
         except KeyError:
@@ -1404,55 +1493,65 @@ class _Player(object):
         pool = self.pool
         pool.serial += 1
         serial = pool.serial
-        voices = self.pool.voice
+        voices = pool.voice
+        slots = self.slots
         detune_ratio = 2.0 ** (detune / 12.0) if detune else 1.0
+        tune = self.tune
+        bend = self.bend
+        volume = self.volume
+        controller_gain = self.controller_gain
+        pool_gain = pool.gain
+        attack_scale = self.attack_scale
+        release_scale = self.release_scale
+        offset = self.pan
+        kept = bank.planned(regions)
+        if kept is None:
+            generation = bank._generation
+            plans = []
+            classes = []
+            for region in regions:
+                if region.exclusive_class and region.exclusive_class not in classes:
+                    classes.append(region.exclusive_class)
+        else:
+            plans = kept[2]
+            classes = kept[3]
         # Choke before any of this note's regions start, so a stereo pair
         # in one class does not stop its own other half.
-        for region in regions:
-            if region.exclusive_class:
-                self._choke(region.exclusive_class)
+        for exclusive_class in classes:
+            self._choke(exclusive_class)
         indices = []
-        for region in regions:
-            frames = self.bank.buffer(region)
-            if frames is None:
-                continue
-            pcm, loop_start, loop_end, mode = frames
-            vel = velocity
-            if 0 <= region.velocity <= 127:
-                vel = region.velocity / 127.0
-            level = (region.attenuation**ATTENUATION_SCALE) * vel * vel
-            ratio = region.pitch_ratio * detune_ratio
+        for n in range(len(regions)):
+            if kept is None:
+                region = regions[n]
+                frames = bank.buffer(region)
+                if frames is None:
+                    continue
+                plan = _plan(region, frames)
+                if bank.in_place or region.sample.index in bank.samples:
+                    plans.append(plan)
+                else:
+                    generation = None  # a buffer of its own, for this note only
+            else:
+                plan = plans[n]
+            pcm, kw, attenuation, vel, ratio, pan, attack, release, exclusive, index, rate = plan
+            if vel < 0.0:
+                vel = velocity
+            level = attenuation * vel * vel
+            ratio *= detune_ratio
+            kw = kw.copy()
+            kw["pitch"] = ratio * tune * bend
+            kw["level"] = level * volume * controller_gain * pool_gain
+            kw["pan"] = _panned(pan, offset)
+            kw["attack"] = attack * attack_scale
+            kw["release"] = release * release_scale
             i = self._allocate()
-            voices[i].play(
-                pcm,
-                rate=region.sample_rate,
-                pitch=ratio * self.tune * self.bend,
-                loop_start=loop_start,
-                loop_end=loop_end,
-                loop_mode=mode,
-                level=level * self.volume * self.controller_gain * pool.gain,
-                pan=_panned(region.pan, self.pan),
-                delay=region.delay,
-                attack=region.attack * self.attack_scale,
-                hold=region.hold,
-                decay=region.decay,
-                sustain=region.sustain,
-                release=region.release * self.release_scale,
-            )
-            self.bank.hold(
-                voices[i], region.sample.index, region.sample_rate * ratio * self.tune * self.bend
-            )
-            self.slots[i] = [
-                key,
-                serial,
-                HELD,
-                region.exclusive_class,
-                level,
-                ratio,
-                region.pan,
-                self,
-            ]
+            voice = voices[i]
+            voice.start(pcm, kw)
+            bank.hold(voice, index, rate * ratio * tune * bend)
+            slots[i] = [key, serial, HELD, exclusive, level, ratio, pan, self]
             indices.append(i)
+        if kept is None and generation is not None and len(plans) == len(regions):
+            bank.keep_plans(regions, generation, plans, classes)
         self.held[key] = indices
         if pool.reserve:
             pool.keep_free()

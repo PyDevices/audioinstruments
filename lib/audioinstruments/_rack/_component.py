@@ -387,7 +387,9 @@ def _tail_value(value):
 
 
 def _midi_value(value, name):
-    if isinstance(value, bool) or not isinstance(value, int):
+    # A plain int, as nearly every caller sends, skips the two isinstance()
+    # calls: a note-on makes five of these checks.
+    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
         raise ValueError("%s must be an integer from 0 through 127" % name)
     if not 0 <= value <= 127:
         raise ValueError("%s must be from 0 through 127" % name)
@@ -408,7 +410,7 @@ def _pitch_bend(value):
 
 
 def _channel(value):
-    if isinstance(value, bool) or not isinstance(value, int):
+    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
         raise ValueError("channel must be an integer from 0 through 15")
     if not 0 <= value <= 15:
         raise ValueError("channel must be from 0 through 15")
@@ -416,7 +418,7 @@ def _channel(value):
 
 
 def _note_id(value):
-    if isinstance(value, bool) or not isinstance(value, int):
+    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
         raise ValueError("note_id must be -1 or a non-negative integer")
     if value < -1:
         raise ValueError("note_id must be -1 or non-negative")
@@ -424,7 +426,7 @@ def _note_id(value):
 
 
 def _sample_position(value):
-    if isinstance(value, bool) or not isinstance(value, int):
+    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
         raise ValueError("sample_position must be a non-negative integer")
     if value < 0:
         raise ValueError("sample_position must be non-negative")
