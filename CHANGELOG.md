@@ -2,6 +2,9 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.6rc1 (2026-12-09)
+
+
 ## v0.5.6.dev1 (2026-12-09)
 
 - SoundFont: a note-on does less work in the interpreter (#187)
