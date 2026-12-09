@@ -7,7 +7,7 @@
 NAME = "compact_organ"
 DISPLAY_NAME = "Compact Organ"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6.dev0"
+VERSION = "0.5.6.dev1"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (

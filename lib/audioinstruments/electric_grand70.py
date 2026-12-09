@@ -7,7 +7,7 @@
 NAME = "electric_grand70"
 DISPLAY_NAME = "ElectricGrand70"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6.dev0"
+VERSION = "0.5.6.dev1"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
