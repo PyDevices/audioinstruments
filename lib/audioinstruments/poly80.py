@@ -7,7 +7,7 @@
 NAME = "poly80"
 DISPLAY_NAME = "Poly80"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6.dev1"
+VERSION = "0.5.6rc1"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
