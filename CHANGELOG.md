@@ -2,6 +2,11 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.6.dev1 (2026-12-09)
+
+- SoundFont: a note-on does less work in the interpreter (#187)
+- Release workflows: wait until the library index records each release (#186)
+
 ## v0.5.6.dev0 (2026-12-07)
 
 - SoundFont: zero a sample's unread part without copying the zeros (#184)
