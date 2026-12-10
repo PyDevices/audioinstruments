@@ -24,7 +24,7 @@ class Panel:
     *on_close*, when given, adds an EXIT button that calls it.
 
     *two_wheels* is for a setup with a second wheel that moves focus between
-    the controls (see ``display_driver.set_wheel_mapping``): the group stays
+    the controls (see ``appdev.lvgl.set_wheel_mapping``): the group stays
     in edit mode, so the other wheel always turns the control that has focus.
     """
 
