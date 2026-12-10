@@ -7,7 +7,7 @@
 NAME = "clavichord"
 DISPLAY_NAME = "Clavichord"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6rc2"
+VERSION = "0.5.6rc3"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (

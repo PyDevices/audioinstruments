@@ -7,7 +7,7 @@
 NAME = "mono_synth"
 DISPLAY_NAME = "Mono Synth"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6rc2"
+VERSION = "0.5.6rc3"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
