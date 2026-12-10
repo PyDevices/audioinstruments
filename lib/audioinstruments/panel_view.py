@@ -32,7 +32,9 @@ except ImportError as error:  # the shared controls, or LVGL, are optional: this
 
 def _require():
     if lv is None:
-        raise ImportError("this panel needs LVGL and applibs.ui.controls (PyDevices/apps): %s" % _missing)
+        raise ImportError(
+            "this panel needs LVGL and applibs.ui.controls (PyDevices/apps): %s" % _missing
+        )
 
 
 MACRO_COUNT = 16
