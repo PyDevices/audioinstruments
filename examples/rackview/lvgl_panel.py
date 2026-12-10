@@ -47,7 +47,8 @@ for _k, _v in (
         os.environ[_k] = _v
 
 from board_config import display_drv  # noqa: E402, I001  (brings the panel up)
-from display_driver import app  # noqa: E402, F401  (LVGL flush, input, event loop)
+from appdev import lvgl  # noqa: E402
+app = lvgl.start()  # LVGL flush, input, event loop
 import lvgl as lv  # noqa: E402
 
 import hmilink  # noqa: E402
