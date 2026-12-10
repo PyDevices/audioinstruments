@@ -9,31 +9,34 @@ already wrapped. Sixteen encoders with LED rings on the right, sixteen
 patch pads in eight banks on the left, a dot-matrix display, and the
 FINE, BYPASS, RELOAD and EXIT buttons.
 
-The controls come from ``controls`` (apps/lib/controlkit) and LVGL, imported
-here inside a guard: without them this module still loads, and ``build()``
-raises ImportError. A host with its own control surface never needs them.
+The controls come from ``applibs.ui.controls`` (PyDevices/apps) and LVGL,
+imported here inside a guard: without them this module still loads, and
+``build()`` raises ImportError. A host with its own control surface never needs them.
 """
 
 try:
     import lvgl as lv
-    from controlkit import encoder as _encoder
-    from controlkit import sprites
-    from controlkit._draw import Lamp as _Led
-    from controlkit._draw import box as _box
-    from controlkit._draw import fill as _fill
-    from controlkit._draw import finish as _finish
-    from controlkit._draw import label as _label
-    from controlkit._draw import text_width as _text_width
-    from controlkit._safe import safe
-    from controlkit.dotmatrix import DotMatrix
-    from controlkit.theme import resolve
+
+    try:
+        from applibs.ui.controls import _draw, _safe, sprites
+        from applibs.ui.controls import dotmatrix as _dotmatrix
+        from applibs.ui.controls import encoder as _encoder
+        from applibs.ui.controls import theme as _theme
+    except ImportError:  # apps from before the controls moved into applibs
+        from controlkit import _draw, _safe, sprites
+        from controlkit import dotmatrix as _dotmatrix
+        from controlkit import encoder as _encoder
+        from controlkit import theme as _theme
+    _Led, _box, _fill, _finish = _draw.Lamp, _draw.box, _draw.fill, _draw.finish
+    _label, _text_width = _draw.label, _draw.text_width
+    safe, DotMatrix, resolve = _safe.safe, _dotmatrix.DotMatrix, _theme.resolve
 except ImportError:  # the shared controls, or LVGL, are optional: this file still loads
     lv = None
 
 
 def _require():
     if lv is None:
-        raise ImportError("this panel needs LVGL and the shared controls (apps/lib/controlkit)")
+        raise ImportError("this panel needs LVGL and applibs.ui.controls (PyDevices/apps)")
 
 
 MACRO_COUNT = 16
