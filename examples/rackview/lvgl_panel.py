@@ -49,9 +49,8 @@ for _k, _v in (
 from board_config import display_drv  # noqa: E402, I001  (brings the panel up)
 from appdev import lvgl  # noqa: E402
 app = lvgl.start()  # LVGL flush, input, event loop
-import lvgl as lv  # noqa: E402
-
 import hmilink  # noqa: E402
+import lvgl as lv  # noqa: E402
 
 BG = lv.color_hex(0x14161A)
 PANEL = lv.color_hex(0x1F232A)
