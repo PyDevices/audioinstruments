@@ -89,6 +89,12 @@ class PanelViewTest(unittest.TestCase):
         view.build(adapter)
         self.assertIs(built[0], adapter)
 
+    def test_without_the_shared_controls_the_panel_says_so(self):
+        view = _load()
+        view.lv = None
+        with self.assertRaises(ImportError):
+            view.Panel(types.SimpleNamespace(macro_values=[0] * 16))
+
 
 if __name__ == "__main__":
     unittest.main()
