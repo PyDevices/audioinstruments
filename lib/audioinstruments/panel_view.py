@@ -16,17 +16,11 @@ imported here inside a guard: without them this module still loads, and
 
 try:
     import lvgl as lv
+    from applibs.ui.controls import _draw, _safe, sprites
+    from applibs.ui.controls import dotmatrix as _dotmatrix
+    from applibs.ui.controls import encoder as _encoder
+    from applibs.ui.controls import theme as _theme
 
-    try:
-        from applibs.ui.controls import _draw, _safe, sprites
-        from applibs.ui.controls import dotmatrix as _dotmatrix
-        from applibs.ui.controls import encoder as _encoder
-        from applibs.ui.controls import theme as _theme
-    except ImportError:  # apps from before the controls moved into applibs
-        from controlkit import _draw, _safe, sprites
-        from controlkit import dotmatrix as _dotmatrix
-        from controlkit import encoder as _encoder
-        from controlkit import theme as _theme
     _Led, _box, _fill, _finish = _draw.Lamp, _draw.box, _draw.fill, _draw.finish
     _label, _text_width = _draw.label, _draw.text_width
     safe, DotMatrix, resolve = _safe.safe, _dotmatrix.DotMatrix, _theme.resolve

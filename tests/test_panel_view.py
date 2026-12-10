@@ -55,7 +55,7 @@ class PanelViewTest(unittest.TestCase):
             sys.modules["audioinstruments"] = self._saved
 
     def test_it_loads_without_the_shared_controls_and_build_says_so(self):
-        names = ("applibs.ui.controls", "controlkit")  # the controls' name now, and before
+        names = ("applibs.ui.controls",)
         saved = {name: sys.modules.get(name) for name in names}
         sys.modules.update(dict.fromkeys(names))
         try:
