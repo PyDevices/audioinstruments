@@ -55,17 +55,19 @@ class PanelViewTest(unittest.TestCase):
             sys.modules["audioinstruments"] = self._saved
 
     def test_it_loads_without_the_shared_controls_and_build_says_so(self):
-        saved = sys.modules.get("controlkit")
-        sys.modules["controlkit"] = None
+        names = ("applibs.ui.controls",)
+        saved = {name: sys.modules.get(name) for name in names}
+        sys.modules.update(dict.fromkeys(names))
         try:
             view = _load()
             with self.assertRaises(ImportError):
                 view.build(FakeInstrument())
         finally:
-            if saved is None:
-                sys.modules.pop("controlkit", None)
-            else:
-                sys.modules["controlkit"] = saved
+            for name, module in saved.items():
+                if module is None:
+                    sys.modules.pop(name, None)
+                else:
+                    sys.modules[name] = module
 
     def test_build_wraps_an_instrument_and_passes_the_options_to_the_panel(self):
         view = _load()
