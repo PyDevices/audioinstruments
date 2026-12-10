@@ -2,6 +2,12 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.6rc2 (2026-12-10)
+
+- panel_view: take the shared controls from applibs.ui.controls (#191)
+- Roadmap: a smaller library, one import path per module (#192)
+- examples: start LVGL with appdev.lvgl.start() (#190)
+
 ## v0.5.6rc1 (2026-12-09)
 
 
