@@ -3,6 +3,14 @@
 audioinstruments is a set of playable instruments, each a patch of modules
 on a virtual rack, rendered a block at a time on audiodsp.
 
+## Size
+
+- A much smaller library with every instrument kept: shared voice code for each
+  family, tables as data files read in place, and a core that every build
+  carries, with the instruments installed by family.
+- A minimum audiodsp version, so the per-sample Python paths kept for older
+  firmware go. Firmware below that minimum no longer runs the instruments.
+
 ## On a board
 
 - More notes before stealing: PolyA6, Vocoder330, String Ensemble and Compact
@@ -34,3 +42,13 @@ on a virtual rack, rendered a block at a time on audiodsp.
 - Notes queued ahead and played on their audio frame, so a sequencer's timing
   holds while the app is busy (a screen redraw, a view change) instead of
   landing up to a redraw late.
+
+## Library
+
+- A few short examples; the 34 `*_demo.py` renders move to the tests.
+- `arpeggiator`, `midi_cc`, `midi_dispatch` and `sequencer` each import from one
+  place, and the second path goes.
+- One component contract, shared with audioeffects, with a typed stub to write
+  against.
+- `panel_view` moves to the apps' libraries, so the instruments no longer
+  depend on the app layer. Code that imports it from here changes its import.
