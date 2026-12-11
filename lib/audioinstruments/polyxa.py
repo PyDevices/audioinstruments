@@ -7,7 +7,7 @@
 NAME = "polyxa"
 DISPLAY_NAME = "PolyXa"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6rc3"
+VERSION = "0.5.6rc4"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (

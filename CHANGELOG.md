@@ -2,6 +2,10 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.6rc4 (2026-12-11)
+
+- panel_view: the instrument panel is applibs.ui.controls.instrument_panel now (#196)
+
 ## v0.5.6rc3 (2026-12-10)
 
 - panel_view: Panel checks its imports first and names what is missing (#194)
