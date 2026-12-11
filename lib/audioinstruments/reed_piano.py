@@ -7,7 +7,7 @@
 NAME = "reed_piano"
 DISPLAY_NAME = "ReedPiano"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6rc3"
+VERSION = "0.5.6rc4"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (

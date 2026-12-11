@@ -7,7 +7,7 @@
 NAME = "electronic_drums5"
 DISPLAY_NAME = "ElectronicDrums5"
 CATEGORIES = ("Drum",)
-VERSION = "0.5.6rc3"
+VERSION = "0.5.6rc4"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
