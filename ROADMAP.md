@@ -50,5 +50,3 @@ on a virtual rack, rendered a block at a time on audiodsp.
   place, and the second path goes.
 - One component contract, shared with audioeffects, with a typed stub to write
   against.
-- `panel_view` moves to the apps' libraries, so the instruments no longer
-  depend on the app layer. Code that imports it from here changes its import.
