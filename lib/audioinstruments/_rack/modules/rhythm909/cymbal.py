@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Crash and ride cymbal modules for Rhythm909, inspired by the TR-909 cymbals."""
 
-from ...core.jack import SignalType
 from ...core.signal import (
     add_scaled,
     clear_buffer,
@@ -40,10 +39,7 @@ class Rhythm909Crash(_Cymbal):
     HP = 8
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         self.core = MetallicBankCore(sr, bs)
@@ -206,10 +202,7 @@ class Rhythm909Ride(_Cymbal):
     HP = 8
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         self.core = MetallicBankCore(sr, bs)

@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Cymbal module for Rhythm808, inspired by the TR-808 cymbal."""
 
-from ...core.jack import SignalType
 from ...core.signal import (
     add,
     clear_buffer,
@@ -22,10 +21,7 @@ class Rhythm808Cymbal(GraphDrum):
     HP = 8
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         self.core = MetallicBankCore(sr, bs)

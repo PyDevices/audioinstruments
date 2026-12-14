@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Tom module for Rhythm909, inspired by the TR-909 low, mid, and high toms."""
 
-from ...core.jack import SignalType
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import SweptOscillatorDrumCore
 from .._drums_graph import GraphDrum, SweptOscGraph
@@ -35,10 +34,7 @@ class Rhythm909Tom(GraphDrum):
         self.core.frequency = lo + t * (hi - lo)
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         spec = TOM_SPECS.get(getattr(self, "which", "low"), TOM_SPECS["low"])

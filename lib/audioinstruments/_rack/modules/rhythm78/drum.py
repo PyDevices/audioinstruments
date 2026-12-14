@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Bridged-T drum voice module for Rhythm78, inspired by the Roland CR-78."""
 
-from ...core.jack import SignalType
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import BridgedTDrumCore
 from .._drums_graph import BridgedTGraph, GraphDrum
@@ -97,10 +96,7 @@ class Rhythm78Drum(GraphDrum):
         self.core.hpf_hz = spec["hpf"]
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         which = getattr(self, "which", "bd")
