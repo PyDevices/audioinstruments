@@ -12,7 +12,7 @@ portamento on both oscillators, and slow drift.
 
 import math
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import OSC_LEVEL, PITCH_OCTAVES, PWM_DEPTH, NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
@@ -258,7 +258,7 @@ class DuoSynthVoice(Module):
             self.add_scratch(name)
 
     def _build_hpf(self, n):
-        self._hpf_lp = audiobiquad.AllPass(
+        self._hpf_lp = audiotone.AllPass(
             stages=1,
             frequency=HPF_RANGE[0],
             feedback=0.0,

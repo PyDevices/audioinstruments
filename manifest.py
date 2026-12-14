@@ -7,7 +7,7 @@
 
 or name this directory in a firmware build's module list. Everything is
 Python; the firmware has to bring the C modules it runs on: ulab, and
-audiodsp's audiocore, audiofilters, audiobiquad, audioecho, audiopump and
+audiodsp's audiocore, audiofilters, audiotone, audiospace, audiopump and
 audiograph.
 """
 

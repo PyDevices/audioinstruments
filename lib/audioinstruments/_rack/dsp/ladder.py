@@ -16,7 +16,7 @@ the feedback is scaled, and which stage is the output:
 - ``diode``: softer diode-shaped feedback, output taken from the third
   stage (an 18 dB per octave slope, as in PinMatrix3).
 
-The four run on audiodsp's ``audioladder.Ladder`` at the rack's block size
+The four run on audiodsp's ``audiotone.Ladder`` at the rack's block size
 when audiodsp has it (0.6.8 and later): ``NodeLadderCore`` maps each preset
 onto the node's feedback, output tap and passband compensation, and puts the
 ``clean`` preset's high-pass in front as a biquad. When the node has a cutoff
@@ -56,9 +56,9 @@ from ..core.signal import (
 )
 
 try:
-    import audioladder
+    import audiotone
 except ImportError:
-    audioladder = None
+    audiotone = None
 
 
 def fast_tanh(x):
@@ -246,7 +246,7 @@ NODE_PRESETS = {
 
 
 class NodeLadderCore:
-    """``PythonLadderCore``'s interface on an audioladder node.
+    """``PythonLadderCore``'s interface on an `audiotone.Ladder` node.
 
     On the int16 wire the rack's +-0.5 (+-5 V) is a quarter of full scale, while
     the node's saturator is scaled to full scale. So the drive into the loop
@@ -282,7 +282,7 @@ class NodeLadderCore:
         import synthio
 
         sr = self.sample_rate
-        self._node = audioladder.Ladder(
+        self._node = audiotone.Ladder(
             poles=self._tap, passband_comp=self._comp, **node_kwargs(block_size, sr)
         )
         self._bridge = NodeBridge(block_size, sr)
@@ -403,7 +403,7 @@ class NodeLadderCore:
 
 #: The ladder the modules use: the node when audiodsp has one that runs at the
 #: rack's block size, Python otherwise.
-if audioladder is not None and sized_node(audioladder, "Ladder"):
+if audiotone is not None and sized_node(audiotone, "Ladder"):
     LadderCore = NodeLadderCore
 else:
     LadderCore = PythonLadderCore

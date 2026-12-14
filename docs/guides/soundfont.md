@@ -66,7 +66,7 @@ is True when the voices play the bank's own bytes; a bank at an odd address
 
 ## Voices, and sharing them
 
-The bank's samples play on an `audiosampler.Sampler`. `voices=` is how many
+The bank's samples play on an `audiovoices.Sampler`. `voices=` is how many
 voices it is made with (32 by default); a note takes one voice per zone it
 resolves to, so a stereo pair takes two. The count can change while you play:
 
@@ -96,7 +96,7 @@ moment that takes comes before the first note rather than in it. On a
 desktop the presets are still resolved at open; `soundfont.INDEX_AT_OPEN`
 says which.
 
-The ceiling is `audiosampler.MAX_VOICES`, 128 with audiodsp 0.6.8 or later. A
+The ceiling is `audiovoices.SAMPLER_MAX_VOICES`, 128 with audiodsp 0.6.8 or later. A
 pool's sampler has only the voices it was asked for, because a voice costs
 memory whether or not it sounds. A new note with every voice busy steals the
 oldest releasing voice, then the oldest. `inst.voice_pool` is the pool an

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 """ElectricGrand70 voice: struck piano strings read by piezo pickups.
 
-Each voice is a note's strings over ``StruckBarCore`` (``audiomodal.Bank``),
+Each voice is a note's strings over ``StruckBarCore`` (``audiovoices.Bank``),
 struck by a felt hammer. With no soundboard the strings ring on a stiff
 frame: a strong attack, a quick drop over the first half second (the prompt
 sound, the strings' vertical motion), then a long, thin aftersound in which

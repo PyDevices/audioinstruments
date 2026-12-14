@@ -377,8 +377,8 @@ def test_the_cymbal_does_not_cut_the_open_hat(engine):
 
 
 def test_a_hat_low_passed_on_the_graph_is_caught(monkeypatch):
-    import audiobiquad
     import audiograph as ag
+    import audiotone
     from audioinstruments._rack.modules.electronic_drums5.voice import ElectronicDrums5Voice
 
     assert low_band(PADS["oh"], "graph") < LOW_BAND
@@ -386,7 +386,7 @@ def test_a_hat_low_passed_on_the_graph_is_caught(monkeypatch):
 
     def wrong(self):
         real(self)
-        self._fragment.set(self._n_filt, ag.BIQUAD_MODE, audiobiquad.LOW_PASS)
+        self._fragment.set(self._n_filt, ag.BIQUAD_MODE, audiotone.LOW_PASS)
 
     monkeypatch.setattr(ElectronicDrums5Voice, "_graph_params", wrong)
     assert low_band(PADS["oh"], "graph") >= LOW_BAND

@@ -25,7 +25,7 @@ Any key plays; outside that range the per-key values hold their end values.
 - **The hammer** (`HammerExciter`) pushes the reed with a half-sine pulse,
   long and round for a soft blow, short for a hard one, and adds a short knock
   at the attack, louder in the bass.
-- **The reed** (`StruckBarCore`) rings in an `audiomodal.Bank`: its
+- **The reed** (`StruckBarCore`) rings in an `audiovoices.Bank`: its
   fundamental, and two upper modes at 5.8 and 16 times it that the lead weight
   on the tip keeps quiet, so a reed has no bell at the attack. The fundamental
   rings for about 10 s at MIDI 33, 6 s at middle C and 1.5 s at MIDI 96 (to

@@ -54,7 +54,7 @@ contact bounce, about 4 ms at key down and a quieter 2 ms at key up.
 
 ## Scanner vibrato, chorus, expression and the rotary speaker
 
-The **scanner vibrato** sweeps a delay line (`audioecho.FeedbackDelay`) at a
+The **scanner vibrato** sweeps a delay line (`audiospace.FeedbackDelay`) at a
 fixed 6.9 Hz, on the manual's mix. `V1`, `V2` and `V3` are vibrato, the swept
 signal alone, about 30, 60 and 100 cents from top to bottom; `C1`, `C2` and
 `C3` are chorus, the same sweeps mixed half and half with the dry signal.

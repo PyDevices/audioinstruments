@@ -53,7 +53,7 @@ the object representation):
   array allocates 18 KB, 288 B per sample;
 - `a[:] = b` copies through a temporary (832 B for 64 doubles, growing with
   the block), and so would ulab's float-to-int16 cast at the audiodsp
-  bridge, so `to_int16` uses audiodsp's `audiomath.cast_into` (0.6.9.dev2
+  bridge, so `to_int16` uses audiodsp's `audioutility.cast_into` (0.6.9.dev2
   and later), which writes into the int16 block and allocates nothing;
 - in-place operators (`a += b`, `a *= k`), ufuncs with `out=` and view
   operations each cost a constant 32-800 B whatever the block size;
@@ -75,9 +75,9 @@ recursion with a nonlinearity inside it and audiodsp has no node that does
 the job at the rack's block size (see [audiodsp.md](audiodsp.md)):
 
 - `dsp/oscillator.py`: the wave blender, and the PolyBLEP VCO when audiodsp
-  has no `audiooscillator` (with it, the VCO is a node);
+  has no `audiovoices.Oscillator` (with it, the VCO is a node);
 - `dsp/ladder.py`: the acid filter, and the four ladders when audiodsp's
-  `audioladder.Ladder` takes no `buffer_size` (with it, they are a node);
+  `audiotone.Ladder` takes no `buffer_size` (with it, they are a node);
 - `dsp/twopole.py`: the Sallen-Key pair and the CMOS filter;
 - `dsp/noise.py`: the pinking filter (white noise is one vector call);
 - `dsp/granular.py`: the grain engine;

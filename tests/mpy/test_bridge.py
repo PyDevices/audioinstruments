@@ -44,7 +44,7 @@ def test_pull_allocates_nothing():
 
 
 def _ulab_cast(src):
-    """The cast to_int16 made before audiomath.cast_into: scale, then ulab's."""
+    """The cast to_int16 made before audioutility.cast_into: scale, then ulab's."""
     from audioinstruments._rack.core.signal import BRIDGE_SCALE, create_int16_buffer, scaled_into
 
     tmp = create_buffer(len(src))
@@ -65,7 +65,7 @@ def _cast(src):
 def test_to_int16_is_audiodsp_cast_into():
     from audioinstruments._rack.core import signal
 
-    assert signal._cast_into is not None, "this build's audiodsp has no audiomath.cast_into"
+    assert signal._cast_into is not None, "this build's audiodsp has no audioutility.cast_into"
 
 
 def test_to_int16_matches_the_ulab_cast_bit_for_bit():

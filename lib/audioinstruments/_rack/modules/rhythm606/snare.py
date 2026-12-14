@@ -95,8 +95,8 @@ class Rhythm606Snare(GraphDrum):
         The rack's noise envelope is a OneShot that forces its level to 1.0, so
         its DECAY velocity is open.
         """
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self._ag = ag
         self._fragment = f
@@ -114,7 +114,7 @@ class Rhythm606Snare(GraphDrum):
         self._n_white = f.add(ag.NOISE, (), b_white)
         f.set(self._n_white, 0, 0.5 * UNIT)
         self._n_filt = f.add(ag.BIQUAD, (b_white,), b_filt)
-        f.set(self._n_filt, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS)
+        f.set(self._n_filt, ag.BIQUAD_MODE, audiotone.HIGH_PASS)
         f.set(self._n_filt, ag.BIQUAD_FREQUENCY, 2200.0)
         f.set(self._n_filt, ag.BIQUAD_Q, 1.0)
         self._n_noise_vca = f.add(ag.VCA, (b_filt, b_noise_env, None), b_noise)

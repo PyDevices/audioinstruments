@@ -22,8 +22,8 @@ blocks, on [the desktop above](#the-desktop-the-figures-come-from) with
 audiodsp 0.6.7.
 
 These tables predate the oscillator and ladder nodes. The VCO and the four
-ladders now run on audiodsp's `audiooscillator.Oscillator` and
-`audioladder.Ladder` (audiodsp 0.6.8), and the numbers here are what the
+ladders now run on audiodsp's `audiovoices.Oscillator` and
+`audiotone.Ladder` (audiodsp 0.6.8), and the numbers here are what the
 Python cores cost: the same cores (`PythonOscillatorCore` and
 `PythonLadderCore`) still run with an older audiodsp or a block over 256
 frames. `tests/mpy/bench.py` times the two cores alone, in Python and on the

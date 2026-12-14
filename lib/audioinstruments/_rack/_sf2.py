@@ -16,7 +16,7 @@ start, end and loop points in frames (every address-offset generator, coarse
 ones included, already applied), the root key and tuning for the key asked
 for, the loop mode, the volume envelope in seconds and linear levels, the
 attenuation as a linear gain, pan in -1..1, the exclusive class, and the
-stereo link. The engine that plays regions (`audiosampler.Sampler`) wants
+stereo link. The engine that plays regions (`audiovoices.Sampler`) wants
 exactly those; nothing here knows about it.
 
 How generators are combined, from the specification: an instrument's global

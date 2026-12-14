@@ -54,8 +54,8 @@ class Rhythm808RimShot(GraphDrum):
 
     def fragment(self, f):
         """Two ``BridgedTDrumCore`` tones (480 and 1700 Hz) through a high-pass."""
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self._fragment = f
         gate = f.input(self.gate_in)
@@ -65,7 +65,7 @@ class Rhythm808RimShot(GraphDrum):
         self._bt2 = BridgedTGraph(f, gate, b2, sample_rate=self.sample_rate)
         self._n_sum = f.add(ag.MIX, (b1, b2), b_sum)
         self._n_hp = f.add(ag.BIQUAD, (b_sum,), out)
-        f.set(self._n_hp, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS)
+        f.set(self._n_hp, ag.BIQUAD_MODE, audiotone.HIGH_PASS)
         f.set(self._n_hp, ag.BIQUAD_FREQUENCY, 450.0)
         f.set(self._n_hp, ag.BIQUAD_Q, 1.0)
         self._velocity = 100.0 / 127.0

@@ -69,7 +69,7 @@ the demos' patches have no feedback cables, so none of them pay for it.
 ## Two nodes trail by a quarter block more
 
 Two kinds of module run their sound on audiodsp nodes that only hand out
-256 frames at a time: ModalResonator's resonators (`audiomodal.Bank`,
-`audioecho.FeedbackDelay`) and MacroOscillator's chord and virtual-analog models
+256 frames at a time: ModalResonator's resonators (`audiovoices.Bank`,
+`audiospace.FeedbackDelay`) and MacroOscillator's chord and virtual-analog models
 (`synthio`). Their output trails their input and controls by 256 frames,
 5.3 ms. Everything else is in lockstep with the block.

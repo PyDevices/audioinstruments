@@ -23,7 +23,7 @@ The keyboard runs 60 keys, F1 to E6 (MIDI 29 to 88); any key plays, and
 outside that range the per-key values hold their end values.
 
 **The string.** Each voice is a string of 24 harmonic partials, a touch
-inharmonic, ringing in an `audiomodal.Bank` through the keys core
+inharmonic, ringing in an `audiovoices.Bank` through the keys core
 (`StruckBarCore`). The tangent strikes near the end of the string, so it is
 rich in harmonics. Velocity 32 plays about 25 dB under velocity 127, and a
 harder blow is shorter and lifts the upper partials, so a loud note is a bright

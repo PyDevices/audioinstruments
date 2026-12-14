@@ -38,7 +38,7 @@ def test_import_vrack_loads_no_synth():
 
 
 def test_soundfont_loads_no_rack_core():
-    # A SoundFont plays on audiosampler alone, so a board without ulab can
+    # A SoundFont plays through `audiovoices.Sampler` alone, so a board without ulab can
     # play one: nothing on its path may import the rack's array code.
     _purge()
     import audioinstruments._rack.soundfont  # noqa: F401

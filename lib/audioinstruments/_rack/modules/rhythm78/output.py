@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 """Output stage for Rhythm78 with volume control, tone tilt filter, and soft ceiling."""
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
@@ -33,15 +33,15 @@ class Rhythm78Output(Module):
 
         bs = self.block_size
         sr = self.sample_rate
-        self.low_shelf = audiobiquad.Biquad(
-            mode=audiobiquad.LOW_SHELF,
+        self.low_shelf = audiotone.Biquad(
+            mode=audiotone.LOW_SHELF,
             frequency=300.0,
             sample_rate=sr,
             channel_count=1,
             **biquad_kwargs(bs),
         )
-        self.high_shelf = audiobiquad.Biquad(
-            mode=audiobiquad.HIGH_SHELF,
+        self.high_shelf = audiotone.Biquad(
+            mode=audiotone.HIGH_SHELF,
             frequency=3000.0,
             sample_rate=sr,
             channel_count=1,
@@ -69,15 +69,15 @@ class Rhythm78Output(Module):
         super().set_block_size(block_size)
         sr = self.sample_rate
         bs = block_size
-        self.low_shelf = audiobiquad.Biquad(
-            mode=audiobiquad.LOW_SHELF,
+        self.low_shelf = audiotone.Biquad(
+            mode=audiotone.LOW_SHELF,
             frequency=300.0,
             sample_rate=sr,
             channel_count=1,
             **biquad_kwargs(bs),
         )
-        self.high_shelf = audiobiquad.Biquad(
-            mode=audiobiquad.HIGH_SHELF,
+        self.high_shelf = audiotone.Biquad(
+            mode=audiotone.HIGH_SHELF,
             frequency=3000.0,
             sample_rate=sr,
             channel_count=1,
@@ -152,10 +152,10 @@ class Rhythm78Output(Module):
 
         b_low, b_high, b_tanh = f.buffer(), f.buffer(), f.buffer()
         self._n_low = f.add(ag.BIQUAD, (b_mono,), b_low)
-        f.set(self._n_low, ag.BIQUAD_MODE, audiobiquad.LOW_SHELF)
+        f.set(self._n_low, ag.BIQUAD_MODE, audiotone.LOW_SHELF)
         f.set(self._n_low, ag.BIQUAD_FREQUENCY, 300.0)
         self._n_high = f.add(ag.BIQUAD, (b_low,), b_high)
-        f.set(self._n_high, ag.BIQUAD_MODE, audiobiquad.HIGH_SHELF)
+        f.set(self._n_high, ag.BIQUAD_MODE, audiotone.HIGH_SHELF)
         f.set(self._n_high, ag.BIQUAD_FREQUENCY, 3000.0)
         self._n_tanh = f.add(ag.TANH, (b_high,), b_tanh)
         f.set(self._n_tanh, ag.TANH_LEVEL, 1.0)

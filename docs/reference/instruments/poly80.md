@@ -60,7 +60,7 @@ either way, and `detune` moves channel II alone by up to a semitone either way
 
 ## The filter
 
-Each channel's filter is two `audiobiquad` biquads in series: a high-pass into
+Each channel's filter is two `audiotone.Biquad` sections in series: a high-pass into
 a low-pass, each with its own cutoff and its own resonance, so together they
 make a band-pass [M p.16, 42]. A biquad is 12 dB per octave and does not
 self-oscillate, which is how the original's filters are described in Sound On

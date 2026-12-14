@@ -719,7 +719,7 @@ def dc_block_means(seconds=1.0, level=0.25):
 
 
 def test_the_dc_block_takes_out_a_constant_on_both_sides():
-    # Plant 8: the DC block bypassed, or built as an audiobiquad HIGH_PASS biquad.
+    # Plant 8: the DC block bypassed, or built as an `audiotone.Biquad` in HIGH_PASS mode.
     left, right = dc_block_means()
     assert abs(left) < 0.001
     assert abs(right) < 0.001

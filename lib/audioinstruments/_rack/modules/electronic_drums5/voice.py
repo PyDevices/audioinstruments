@@ -234,8 +234,8 @@ class ElectronicDrums5Voice(Module):
         """
         import math
 
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self._ag = ag
         self._fragment = f
@@ -271,7 +271,7 @@ class ElectronicDrums5Voice(Module):
         self._n_white_c = f.add(ag.NOISE, (), b_white_c)
         f.set(self._n_white_c, 0, 0.5 * UNIT)
         self._n_click_hp = f.add(ag.BIQUAD, (b_white_c,), b_hp)
-        f.set(self._n_click_hp, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS)
+        f.set(self._n_click_hp, ag.BIQUAD_MODE, audiotone.HIGH_PASS)
         self._n_click_vca = f.add(ag.VCA, (b_hp, b_click_env, None), b_click_noise)
         f.set(self._n_click_vca, ag.VCA_SELECT, 0.0)
 
@@ -335,7 +335,7 @@ class ElectronicDrums5Voice(Module):
         f = self._fragment
         ag = self._ag
         math = self._math
-        import audiobiquad
+        import audiotone
 
         spec = self.spec
         sr = float(self.sample_rate)
@@ -397,7 +397,7 @@ class ElectronicDrums5Voice(Module):
         f.set(self._n_noise_env, ag.DECAY_DECAY, noise_1e * 4.60517)
         f.set(self._n_noise_env, ag.DECAY_RESTRIKE, noise_1e * 4.60517)
         high = spec["filter_mode"] == "HP"
-        f.set(self._n_filt, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS if high else audiobiquad.LOW_PASS)
+        f.set(self._n_filt, ag.BIQUAD_MODE, audiotone.HIGH_PASS if high else audiotone.LOW_PASS)
         f.set(self._n_filt, ag.BIQUAD_FREQUENCY, cutoff)
         f.set(self._n_filt, ag.BIQUAD_Q, 1.0)
 

@@ -115,7 +115,7 @@ class Rhythm909RimShot(GraphDrum):
         Each core strikes twice on one gate edge (its own ``trigger`` plus the
         tone's edge scan in ``render``), so each amp step is ``0.40``.
         """
-        import audiobiquad
+        import audiotone
 
         self._fragment = f
         gate = f.input(self.gate_in)
@@ -129,7 +129,7 @@ class Rhythm909RimShot(GraphDrum):
         f.set(self._n_sum, 0, 1.0)
         f.set(self._n_sum, 1, 0.85)
         self._n_hp = f.add(ag.BIQUAD, (b_sum,), f.output(self.audio_out))
-        f.set(self._n_hp, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS)
+        f.set(self._n_hp, ag.BIQUAD_MODE, audiotone.HIGH_PASS)
         f.set(self._n_hp, ag.BIQUAD_FREQUENCY, 200.0)
         f.set(self._n_hp, ag.BIQUAD_Q, 1.0)
         self._velocity = 100.0 / 127.0

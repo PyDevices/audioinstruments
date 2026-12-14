@@ -83,9 +83,9 @@ def test_voices_settable_and_the_pool_sized_to_the_voices_asked_for():
 
 
 def test_the_128_voice_ceiling():
-    import audiosampler
+    import audiovoices
 
-    assert audiosampler.MAX_VOICES >= 128
+    assert audiovoices.SAMPLER_MAX_VOICES >= 128
     pool = soundfont.Voices(SR, 2, voice_count=4, max_voice_count=128)
     assert pool.max_voice_count == 128
     pool.deinit()

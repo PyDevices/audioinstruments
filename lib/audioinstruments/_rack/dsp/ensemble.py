@@ -12,7 +12,7 @@ is two lines swept in antiphase by one triangle with the dry signal always
 mixed in, so it sits beside it on the same node.
 
 ``EnsembleCore(sample_rate, block_size)`` has three mono
-``audioecho.FeedbackDelay`` lines, each in its own ``ChunkedBridge`` and each
+``audiospace.FeedbackDelay`` lines, each in its own ``ChunkedBridge`` and each
 swept per sample from its own table, and every line is wet alone.
 ``render(src, bypass, left_out, right_out)`` runs one block: ``src`` goes
 through the lines and comes out as ``left = (line0 + 0.5 * line1) / 1.5`` and
@@ -58,8 +58,8 @@ about the bandwidth of the early bucket-brigade chips.
 import array
 import math
 
-import audioecho
 import audiofilters
+import audiospace
 
 from ..core.bridge import ChunkedBridge, effect_kwargs
 from ..core.signal import add, add_scaled, create_buffer, mul, offset, scale, scaled_into, sub
@@ -221,7 +221,7 @@ class EnsembleCore:
             sweep = _Sweep(spec, slow_depth_ms, fast_depth_ms, slow_shape)
             table, peak = sweep_table(sweep, table_len)
             self._tables.append(table)
-            line = audioecho.FeedbackDelay(
+            line = audiospace.FeedbackDelay(
                 sample_rate=sample_rate,
                 channel_count=1,
                 max_delay_ms=MAX_DELAY_MS,
@@ -352,7 +352,7 @@ class VibratoCore:
         self.latency_frames = LATENCY_FRAMES
         self.centre_frames = int(round(VIB_CENTRE_MS * sample_rate / 1000.0))
         self._table = _sine_table(VIB_TABLE_LEN)  # borrowed by the node
-        self._line = audioecho.FeedbackDelay(
+        self._line = audiospace.FeedbackDelay(
             sample_rate=sample_rate,
             channel_count=1,
             max_delay_ms=MAX_DELAY_MS,
@@ -400,7 +400,7 @@ class AlignCore:
             options = {"delay_frames": self.extra_frames, "mix": WET}
         else:
             options = {"mix": 0.0}
-        self._line = audioecho.FeedbackDelay(
+        self._line = audiospace.FeedbackDelay(
             sample_rate=sample_rate,
             channel_count=1,
             max_delay_ms=MAX_DELAY_MS,

@@ -27,7 +27,7 @@ frames, so it matches the rack at the 256-frame block the rack's bridge runs.
 
 import math
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import ChunkedBridge
 from ...core.jack import SignalType
@@ -36,7 +36,7 @@ from ...core.signal import copy_into, create_buffer
 from ...dsp.chorus import LATENCY_FRAMES, MAX_DELAY_MS, BBDChorusCore, triangle_table
 from .._util import knob_hz
 
-DC_BLOCK = (audiobiquad.HIGH_PASS, 8.0, 0.5, 0.0)
+DC_BLOCK = (audiotone.HIGH_PASS, 8.0, 0.5, 0.0)
 
 FX_RATE_RANGE = (0.1, 10.0)
 CHORUS_BASE_DELAY_MS = 4.0
@@ -172,7 +172,7 @@ class Poly6Output(Module):
         self.ens2_core = BBDChorusCore(sr, block_size, pre_filters=1)
         sides = []
         for _ in range(2):
-            dc = audiobiquad.Biquad(
+            dc = audiotone.Biquad(
                 mode=DC_BLOCK[0],
                 frequency=DC_BLOCK[1],
                 Q=DC_BLOCK[2],
@@ -181,7 +181,7 @@ class Poly6Output(Module):
                 sample_rate=sr,
                 channel_count=1,
             )
-            ap = audiobiquad.AllPass(
+            ap = audiotone.AllPass(
                 stages=4, frequency=1000.0, feedback=0.0, mix=0.5, sample_rate=sr, channel_count=1
             )
             sides.append((dc, ap, ChunkedBridge(block_size, sr).chain(dc, ap)))

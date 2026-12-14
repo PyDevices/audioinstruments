@@ -49,9 +49,9 @@ def test_biquad_cutoff_moves_per_block():
 
 
 def test_chunked_bridge_trails_by_one_chunk():
-    audioladder = __import__("audioladder")
+    audiotone = __import__("audiotone")
     bridge = ChunkedBridge(N, SR)
-    bridge.chain(audioladder.Ladder(sample_rate=SR, channel_count=1, cutoff_hz=8000.0))
+    bridge.chain(audiotone.Ladder(sample_rate=SR, channel_count=1, cutoff_hz=8000.0))
     src = create_buffer(N, 0.3)
     dst = create_buffer(N)
     tails = []

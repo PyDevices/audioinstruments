@@ -28,7 +28,7 @@ Each voice is one key of the piano, built from three shared cores in
   brightness and velocity sets the loudness. The pulse is never longer than
   half a period of the note, so the top keys are struck as cleanly as the bass.
 - **The tine and tonebar** (`StruckBarCore`) are four modes of an
-  `audiomodal.Bank`, set per key from a table of ratio, decay and gain:
+  `audiovoices.Bank`, set per key from a table of ratio, decay and gain:
   the fundamental, ringing about 24 s at E1, 6 s at middle C and 0.9 s at E7
   (to -60 dB, scaled 0.3 to 2 times by `decay`); the tonebar on the same pitch,
   adding weight in the bass and gone in the top two octaves; the tine's first

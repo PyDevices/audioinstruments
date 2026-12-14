@@ -16,7 +16,7 @@ skips a colour that is off and the blocks that have gone silent; every filter
 settles to zero, so that needs no graph form.
 """
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
@@ -95,7 +95,7 @@ class ComboOrganOutput(Module):
     def _build_filters(self, n, sr):
         def tab(mode, hz, q, stages=1):
             nodes = [
-                audiobiquad.Biquad(
+                audiotone.Biquad(
                     mode=mode,
                     frequency=hz,
                     Q=q,
@@ -107,7 +107,7 @@ class ComboOrganOutput(Module):
             ]
             return NodeBridge(n, sr).chain(*nodes)
 
-        lp, hp = audiobiquad.LOW_PASS, audiobiquad.HIGH_PASS
+        lp, hp = audiotone.LOW_PASS, audiotone.HIGH_PASS
         # Flute colour: gentle low-pass rounding square into triangle-sine
         self.flute_flt = tab(lp, 1200.0, 0.7071, 1)
         # Reed colour: high-pass with resonant peak for buzzy reedy harmonics
@@ -211,16 +211,16 @@ class ComboOrganOutput(Module):
             b_head = f.buffer()
             n_head = f.add(ag.MIX, (manual,), b_head)
             f.set(n_head, 0, TAB_HEADROOM)
-            tone.append(biquad(b_head, audiobiquad.LOW_PASS, 1200.0, 0.7071))
-            tone.append(biquad(b_head, audiobiquad.HIGH_PASS, 900.0, 1.4))
+            tone.append(biquad(b_head, audiotone.LOW_PASS, 1200.0, 0.7071))
+            tone.append(biquad(b_head, audiotone.HIGH_PASS, 900.0, 1.4))
         if bass is not None:
-            b_bass = biquad(bass, audiobiquad.LOW_PASS, 200.0, 0.7071)
-            tone.append(biquad(b_bass, audiobiquad.LOW_PASS, 200.0, 0.7071))
+            b_bass = biquad(bass, audiotone.LOW_PASS, 200.0, 0.7071)
+            tone.append(biquad(b_bass, audiotone.LOW_PASS, 200.0, 0.7071))
         # the gains of the three, set by _graph_sum: flute, reed (inverted), bass
         self._g_has = (manual is not None, manual is not None, bass is not None)
         b_sum = f.buffer()
         self._n_sum = f.add(ag.MIX, tuple(tone), b_sum)
-        b_low = biquad(b_sum, audiobiquad.LOW_PASS, SWELL_BASS_HZ, 0.7071)
+        b_low = biquad(b_sum, audiotone.LOW_PASS, SWELL_BASS_HZ, 0.7071)
         b_left = f.output(self.left_out)
         self._n_left = f.add(ag.MIX, (b_sum, b_low), b_left)
         self._n_right = f.add(ag.MIX, (b_left,), f.output(self.right_out))

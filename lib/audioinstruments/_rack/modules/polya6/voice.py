@@ -1142,13 +1142,13 @@ class PolyA6Voice(Module):
             (b["sum1"], b["sum2"], b["sub1"], b["sub2"], b["ring"], white, pink),
             b["pre"],
         )
-        import audiobiquad
+        import audiotone
 
         self._n_f1 = []
         for mode, name in (
-            (audiobiquad.LOW_PASS, "lp"),
-            (audiobiquad.HIGH_PASS, "hp"),
-            (audiobiquad.BAND_PASS, "bp"),
+            (audiotone.LOW_PASS, "lp"),
+            (audiotone.HIGH_PASS, "hp"),
+            (audiotone.BAND_PASS, "bp"),
         ):
             node = add(ag.BIQUAD, (b["pre"],), b[name], group=extras)
             f.set(node, ag.BIQUAD_MODE, mode)
@@ -1231,7 +1231,7 @@ class PolyA6Voice(Module):
         self._lfo_level = [None, None]
         self._f1_moves = False
         self._f1_hz = None
-        # how many audiooscillator nodes the rack's VCOs have grown to (two waves
+        # how many `audiovoices.Oscillator` nodes the rack's VCOs have grown to (two waves
         # each): a VCO that grows restarts every node at phase zero, once
         self._grown = [0, 0]
         f.bind(tuple(self.params), self._graph_dirty)

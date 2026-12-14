@@ -10,7 +10,7 @@ modelled by what it is rather than by one instrument:
   vibrating part, a half-sine push whose contact time shortens as the blow
   gets harder.
 - ``StruckBarCore``: the vibrating part as a table of modes over audiodsp's
-  ``audiomodal.Bank``, each mode a frequency ratio, a decay time and a gain,
+  ``audiovoices.Bank``, each mode a frequency ratio, a decay time and a gain,
   set per key. A tine and its tonebar, a reed, a bar or a string is a
   different table.
 - ``PickupCore``: a pickup's nonlinearity, electromagnetic (a coil and magnet)
@@ -24,7 +24,7 @@ modelled by what it is rather than by one instrument:
 
 import math
 
-import audiomodal
+import audiovoices
 
 from ..core.bridge import ChunkedBridge
 from ..core.signal import copy_into, create_buffer, np
@@ -177,7 +177,7 @@ class HammerExciter:
 
 
 class StruckBarCore:
-    """A struck part ringing in its modes, over ``audiomodal.Bank``.
+    """A struck part ringing in its modes, over ``audiovoices.Bank``.
 
     ``tune(f0, table)`` sets every mode from a table of ``(ratio, decay,
     gain)`` rows: a frequency ratio to ``f0``, a decay time in seconds (to
@@ -197,7 +197,7 @@ class StruckBarCore:
         self.block_size = block_size
         self.modes = modes
         self.shape = shape
-        self.bank = audiomodal.Bank(
+        self.bank = audiovoices.Bank(
             sample_rate=sample_rate, modes=modes, channel_count=1, mix=1.0, gain=BANK_GAIN
         )
         self.bridge = ChunkedBridge(block_size, sample_rate).chain(self.bank)

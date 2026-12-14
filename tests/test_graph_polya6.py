@@ -8,7 +8,7 @@ The voice, the shared noise and the output stage have graph fragments, so
 ``audiograph``. These tests hold the compiled form to the rack form on the same
 notes and presets, and plant a fault in each part to show the comparison sees it.
 
-The rack's DC block is an ``audiobiquad.AllPass`` in a ``NodeBridge``, sized to the
+The rack's DC block is an ``audiotone.AllPass`` in a ``NodeBridge``, sized to the
 bridge's block so it filters each block once, as the graph's kernel does
 (test_the_rack_dc_block_filters_each_block_once shows it to a count).
 
@@ -251,10 +251,10 @@ def test_the_polya6_compiles_to_a_graph():
 def test_the_rack_dc_block_filters_each_block_once():
     # The rack's DC block as the rack builds it, against an all-pass that sees every
     # 128-frame block once: the same to a count. Fed each block twice, it is not.
-    import audiobiquad
+    import audiotone
 
     n, sr = 128, 48000
-    node = audiobiquad.AllPass(
+    node = audiotone.AllPass(
         stages=1,
         frequency=DC_HZ,
         feedback=0.0,

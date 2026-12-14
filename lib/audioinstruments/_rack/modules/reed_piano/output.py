@@ -6,7 +6,7 @@
 Everything after the voices are mixed:
 1. Preamp tone control using shelving filters (low shelf at 200 Hz, high
    shelf at 3 kHz moved in opposite directions, ±12 dB span) implemented
-   with audiodsp's ``audiobiquad.Biquad`` in a ``NodeBridge``, preceded by
+   with audiodsp's ``audiotone.Biquad`` in a ``NodeBridge``, preceded by
    a DC-blocking high-pass at 15 Hz that prevents pickup offsets from
    entering the output.
 2. Master volume control.

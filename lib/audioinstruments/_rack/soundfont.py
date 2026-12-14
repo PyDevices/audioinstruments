@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 """A SoundFont 2 bank as an instrument: every melodic preset under one
-program change, played through `audiosampler`.
+program change, played through `audiovoices.Sampler`.
 
     inst = audioinstruments._rack.adapter.create(48000, voice="soundfont", bank="/sd/FluidR3_GM.sf2")
     inst.program_change(48)        # Strings in bank 0
@@ -36,7 +36,7 @@ file straight into the arena, and voices play views of it. When the arena
 is full the oldest samples read are let go, and read again if a note wants
 them later. A voice still playing a sample keeps it, and so does a stopped
 note's fade for `TAIL_MS`. A note whose sample can't fit beside the ones
-sounding reads it outside the arena, just for that note. Where audiosampler
+sounding reads it outside the arena, just for that note. Where audiovoices
 has `SampleBuffer`, the arena's buffers sit outside the collected heap, so
 a `gc.collect()` doesn't read megabytes of samples looking for pointers.
 
@@ -97,7 +97,7 @@ voice in the whole pool, and there is one sampler to render rather than one
 per instrument and a mixer to sum them.
 
 Pure Python over the reader and the engine, so it imports on MicroPython;
-`audiosampler` is imported when an instrument is created.
+`audiovoices` is imported when an instrument is created.
 """
 
 import gc
@@ -138,7 +138,7 @@ except ImportError:  # CPython
     _addressof = None
 
 try:
-    from audiosampler import SampleBuffer as _SampleBuffer
+    from audiovoices import SampleBuffer as _SampleBuffer
 except ImportError:  # an audiodsp from before it: the arena is bytearrays
     _SampleBuffer = None
 
@@ -261,7 +261,7 @@ _ZEROS = None
 
 def _slab(nbytes):
     """One of the arena's buffers: outside the collected heap where
-    audiosampler can give one, so a gc.collect() never reads the samples,
+    `audiovoices.SampleBuffer` is available, so a gc.collect() never reads the samples,
     else a bytearray."""
     if _SampleBuffer is not None:
         try:
@@ -1059,7 +1059,7 @@ class Voices(object):
     (and it is the thing `audio_out` plays, so it can't be swapped for a
     bigger one). A voice costs memory whether or not it sounds, so a board
     asks for what it plays; a desktop that wants room to grow asks for the
-    build's ceiling, `audiosampler.MAX_VOICES`.
+    build's ceiling, `audiovoices.SAMPLER_MAX_VOICES`.
 
     Every instrument made on it has this sampler as its `output`, so play
     it once. Deinitialising one of them stops its own voices and leaves the
@@ -1928,9 +1928,9 @@ def _semitones(value, name, low, high):
 
 
 def _sampler(sample_rate, channel_count, voice_count=MAX_VOICES):
-    import audiosampler
+    import audiovoices
 
-    return audiosampler.Sampler(
+    return audiovoices.Sampler(
         voice_count=voice_count, channel_count=channel_count, sample_rate=sample_rate
     )
 

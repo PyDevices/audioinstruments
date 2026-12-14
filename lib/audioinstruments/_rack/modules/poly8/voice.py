@@ -34,7 +34,7 @@ whole counts on the oscillator wire; its noise is the graph's own generator.
 
 import math
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import OSC_LEVEL, PITCH_OCTAVES, PWM_DEPTH, NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
@@ -249,7 +249,7 @@ class Poly8Voice(Module):
         input, so the high-pass is first order and its state is float, with
         no offset at a low cutoff.
         """
-        self._hpf_lp = audiobiquad.AllPass(
+        self._hpf_lp = audiotone.AllPass(
             stages=1,
             frequency=HPF_RANGE[0],
             feedback=0.0,

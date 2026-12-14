@@ -20,7 +20,7 @@ The section after the ten voices are mixed:
 
 import math
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.graph import UNIT
@@ -88,38 +88,38 @@ class ClavichordOutput(Module):
     def _build_filters(self, n):
         kwargs = biquad_kwargs(n)
         sr = self.sample_rate
-        self.brilliant_node = audiobiquad.Biquad(
-            mode=audiobiquad.HIGH_PASS,
+        self.brilliant_node = audiotone.Biquad(
+            mode=audiotone.HIGH_PASS,
             frequency=BRILLIANT_HZ,
             sample_rate=sr,
             channel_count=1,
             **kwargs,
         )
-        self.treble_node = audiobiquad.Biquad(
-            mode=audiobiquad.HIGH_PASS,
+        self.treble_node = audiotone.Biquad(
+            mode=audiotone.HIGH_PASS,
             frequency=TREBLE_HZ,
             Q=0.5,
             sample_rate=sr,
             channel_count=1,
             **kwargs,
         )
-        self.medium_node = audiobiquad.Biquad(
-            mode=audiobiquad.BAND_PASS,
+        self.medium_node = audiotone.Biquad(
+            mode=audiotone.BAND_PASS,
             frequency=MEDIUM_HZ,
             Q=0.8,
             sample_rate=sr,
             channel_count=1,
             **kwargs,
         )
-        self.soft_node = audiobiquad.Biquad(
-            mode=audiobiquad.LOW_PASS,
+        self.soft_node = audiotone.Biquad(
+            mode=audiotone.LOW_PASS,
             frequency=SOFT_HZ,
             sample_rate=sr,
             channel_count=1,
             **kwargs,
         )
-        self.wah_node = audiobiquad.Biquad(
-            mode=audiobiquad.BAND_PASS,
+        self.wah_node = audiotone.Biquad(
+            mode=audiotone.BAND_PASS,
             frequency=WAH_BASE_HZ,
             Q=WAH_Q,
             sample_rate=sr,
@@ -209,8 +209,8 @@ class ClavichordOutput(Module):
     # -- as a graph fragment ------------------------------------------------------------
 
     def fragment(self, f):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self._ag = ag
         self._fragment = f
@@ -233,31 +233,31 @@ class ClavichordOutput(Module):
 
         # 2. Tone tabs and wah biquads
         self._n_brilliant = f.add(ag.BIQUAD, (b_mono,), b_brilliant)
-        f.set(self._n_brilliant, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS)
+        f.set(self._n_brilliant, ag.BIQUAD_MODE, audiotone.HIGH_PASS)
         f.set(self._n_brilliant, ag.BIQUAD_FREQUENCY, BRILLIANT_HZ)
         f.set(self._n_brilliant, ag.BIQUAD_Q, 0.7071)
         f.set(self._n_brilliant, ag.BIQUAD_GAIN_DB, 0.0)
 
         self._n_treble = f.add(ag.BIQUAD, (b_brilliant,), b_treble)
-        f.set(self._n_treble, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS)
+        f.set(self._n_treble, ag.BIQUAD_MODE, audiotone.HIGH_PASS)
         f.set(self._n_treble, ag.BIQUAD_FREQUENCY, TREBLE_HZ)
         f.set(self._n_treble, ag.BIQUAD_Q, 0.5)
         f.set(self._n_treble, ag.BIQUAD_GAIN_DB, 0.0)
 
         self._n_medium = f.add(ag.BIQUAD, (b_treble,), b_medium)
-        f.set(self._n_medium, ag.BIQUAD_MODE, audiobiquad.BAND_PASS)
+        f.set(self._n_medium, ag.BIQUAD_MODE, audiotone.BAND_PASS)
         f.set(self._n_medium, ag.BIQUAD_FREQUENCY, MEDIUM_HZ)
         f.set(self._n_medium, ag.BIQUAD_Q, 0.8)
         f.set(self._n_medium, ag.BIQUAD_GAIN_DB, 0.0)
 
         self._n_soft = f.add(ag.BIQUAD, (b_medium,), b_soft)
-        f.set(self._n_soft, ag.BIQUAD_MODE, audiobiquad.LOW_PASS)
+        f.set(self._n_soft, ag.BIQUAD_MODE, audiotone.LOW_PASS)
         f.set(self._n_soft, ag.BIQUAD_FREQUENCY, SOFT_HZ)
         f.set(self._n_soft, ag.BIQUAD_Q, 0.7071)
         f.set(self._n_soft, ag.BIQUAD_GAIN_DB, 0.0)
 
         self._n_wah = f.add(ag.BIQUAD, (b_soft,), b_wah)
-        f.set(self._n_wah, ag.BIQUAD_MODE, audiobiquad.BAND_PASS)
+        f.set(self._n_wah, ag.BIQUAD_MODE, audiotone.BAND_PASS)
         f.set(self._n_wah, ag.BIQUAD_FREQUENCY, WAH_BASE_HZ)
         f.set(self._n_wah, ag.BIQUAD_Q, WAH_Q)
         f.set(self._n_wah, ag.BIQUAD_GAIN_DB, 0.0)

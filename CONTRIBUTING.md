@@ -19,8 +19,8 @@ CPython, in a venv with audiodsp installed from PyPI:
 minutes that way, against a quarter of an hour or more on one.
 
 MicroPython, with a build that carries ulab, synthio and the audiodsp
-modules (`help('modules')` should list `audiofilters`, `audioladder`,
-`audiomodal`, `audiopump`):
+modules (`help('modules')` should list `audiofilters`, `audiotone`,
+`audiovoices`, `audiopump`):
 
     micropython tests/mpy/run.py
 

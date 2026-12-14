@@ -7,7 +7,7 @@
 Resolving every preset when a bank opened left a MicroPython heap in pieces
 too small for the next instrument's voice table (issue 34). A bank now
 resolves a preset when a program change selects it there, or on its first
-note. The first two tests run everywhere; the last needs a MicroPython with `audiosampler` (set `VRACK_MICROPYTHON`)
+note. The first two tests run everywhere; the last needs a MicroPython with `audiovoices` (set `VRACK_MICROPYTHON`)
 and skips without one.
 """
 
@@ -149,9 +149,9 @@ print("second instrument ok", gc.mem_alloc())
 class BigBankOnMicroPythonTest(unittest.TestCase):
     def test_instruments_find_room_after_a_big_bank(self):
         interpreter = os.environ.get("VRACK_MICROPYTHON") or shutil.which("micropython")
-        probe = subprocess.run([interpreter, "-c", "import audiosampler"], capture_output=True)
+        probe = subprocess.run([interpreter, "-c", "import audiovoices"], capture_output=True)
         if probe.returncode:
-            self.skipTest("this MicroPython has no audiosampler")
+            self.skipTest("this MicroPython has no audiovoices")
         folder = tempfile.mkdtemp(prefix="sf34")
         self.addCleanup(shutil.rmtree, folder, True)
         bank = os.path.join(folder, "big.sf2")

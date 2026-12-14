@@ -979,9 +979,9 @@ class SharedVoicesTest(unittest.TestCase):
         """A sampler's voices cost memory sounding or not (about 32 KB more
         for 48 than 128 do on MicroPython), so a pool's sampler has the
         voices it was asked for, not the build's most."""
-        import audiosampler
+        import audiovoices
 
-        self.assertLess(8, audiosampler.MAX_VOICES)
+        self.assertLess(8, audiovoices.SAMPLER_MAX_VOICES)
         pool = self.voices  # voice_count=8
         self.assertEqual(pool.sampler.voice_count, 8)
         self.assertEqual(pool.max_voice_count, 8)

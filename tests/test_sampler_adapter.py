@@ -138,10 +138,10 @@ def test_the_pool_is_sized_to_the_voices_asked_for(bank):
 
 
 def test_the_sampler_has_the_128_voice_ceiling(bank):
-    import audiosampler
+    import audiovoices
 
-    assert audiosampler.MAX_VOICES >= 128
-    pool = soundfont.Voices(SR, 2, voice_count=8, max_voice_count=audiosampler.MAX_VOICES)
+    assert audiovoices.SAMPLER_MAX_VOICES >= 128
+    pool = soundfont.Voices(SR, 2, voice_count=8, max_voice_count=audiovoices.SAMPLER_MAX_VOICES)
     inst = adapter.create(SR, voice="soundfont", bank=bank, voice_pool=pool)
     try:
         inst.voices = 128

@@ -22,12 +22,11 @@ if "lib" not in sys.path:
 
 print("interpreter", sys.implementation.name)
 for name in (
-    "audiooscillator",
-    "audioladder",
-    "audiobiquad",
-    "audiomath",
+    "audiovoices",
+    "audiotone",
+    "audioutility",
     "audiofilters",
-    "audioecho",
+    "audiospace",
     "audiopump",
     "audiocore",
 ):
@@ -37,11 +36,11 @@ for name in (
     except ImportError:
         print("MISSING", name)
 
-import audioladder  # noqa: E402
-import audiooscillator  # noqa: E402
+import audiotone  # noqa: E402
+import audiovoices  # noqa: E402
 
-print("Ladder reads a cutoff CV every sample:", hasattr(audioladder.Ladder, "modulate"))
-print("Oscillator reads CVs every sample:", hasattr(audiooscillator.Oscillator, "modulate"))
+print("Ladder reads a cutoff CV every sample:", hasattr(audiotone.Ladder, "modulate"))
+print("Oscillator reads CVs every sample:", hasattr(audiovoices.Oscillator, "modulate"))
 
 import audioinstruments._rack.dsp.ladder as ladder  # noqa: E402
 from audioinstruments._rack.core import signal  # noqa: E402

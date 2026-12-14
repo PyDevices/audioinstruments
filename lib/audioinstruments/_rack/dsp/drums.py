@@ -51,9 +51,9 @@ from .noise import NoiseGenerator
 from .oscillator import OscillatorCore
 
 try:
-    import audioshaper
+    import audiotone
 except ImportError:
-    audioshaper = None
+    audiotone = None
 
 TWO_PI = 2.0 * math.pi
 METALLIC_FREQS = (205.3, 304.4, 369.6, 522.7, 540.0, 800.0)
@@ -1122,7 +1122,7 @@ class BitDepthRateCore:
     """A bit-depth and sample-rate reduction stage.
 
     Quantises incoming audio to N bits (e.g. 6-bit linear PCM) and holds
-    each sample at a target sample rate (e.g. 32 kHz) using audioshaper.SampleHold,
+    each sample at a target sample rate (e.g. 32 kHz) using audiotone.SampleHold,
     with an anti-aliasing low-pass filter to prevent aliasing whistles below 2 kHz.
     """
 
@@ -1145,7 +1145,7 @@ class BitDepthRateCore:
         self._build_hold()
 
     def _build_hold(self):
-        """The hold: audioshaper's node on MicroPython, plain arrays on numpy.
+        """The hold: `audiotone.SampleHold` on MicroPython, plain arrays on numpy.
 
         A numpy host counts the hold itself, which costs a few array ops where
         the node costs two pulls through the audiodsp shim.
@@ -1165,9 +1165,9 @@ class BitDepthRateCore:
             self._quant = create_buffer(block_size)
             self._half = create_buffer(block_size)
             self._hold_clear()
-        elif audioshaper is not None:
+        elif audiotone is not None:
             self.bridge = NodeBridge(block_size, self.sample_rate)
-            self.sample_hold = audioshaper.SampleHold(
+            self.sample_hold = audiotone.SampleHold(
                 self.bridge.source, self.sample_rate, self._hold_rate()
             )
             self.bridge.chain(self.sample_hold, direct=False)

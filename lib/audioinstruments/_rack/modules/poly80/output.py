@@ -12,7 +12,7 @@ After the voices are mixed:
 3. DC block: 6 dB/octave high-pass at 10 Hz removing any residual DC offset.
 """
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.graph import UNIT
@@ -106,7 +106,7 @@ class Poly80Output(Module):
             self.add_scratch(name)
 
     def _build_filters(self, n):
-        self._lp_l_node = audiobiquad.AllPass(
+        self._lp_l_node = audiotone.AllPass(
             stages=1,
             frequency=DC_HZ,
             feedback=0.0,
@@ -117,7 +117,7 @@ class Poly80Output(Module):
         )
         self.bridge_l = NodeBridge(n, self.sample_rate).chain(self._lp_l_node)
 
-        self._lp_r_node = audiobiquad.AllPass(
+        self._lp_r_node = audiotone.AllPass(
             stages=1,
             frequency=DC_HZ,
             feedback=0.0,
