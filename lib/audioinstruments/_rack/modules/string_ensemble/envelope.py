@@ -16,7 +16,7 @@ with it.)
 from ...core.jack import SignalType
 from ...core.module import Module
 from ...dsp.envelope import EnvelopeCore
-from .._util import jack_signal
+from .._util import jack_signal, slider_time
 
 #: Attack slider time range in seconds: 10 ms to 2.5 s.
 CRESCENDO_RANGE = (0.010, 2.5)
@@ -26,12 +26,6 @@ ATTACK_TO_PEAK = 0.51
 
 #: Release slider time range in seconds: 80 ms to 6.0 s.
 SUSTAIN_RANGE = (0.080, 6.0)
-
-
-def slider_time(norm, span):
-    """A 0..1 slider as seconds, exponential across ``span``."""
-    low, high = span
-    return low * ((high / low) ** norm)
 
 
 class StringEnsembleEnvelope(Module):

@@ -46,7 +46,7 @@ from ...dsp.glide import GlideCore
 from ...dsp.ladder import LadderCore
 from ...dsp.noise import NoiseGenerator
 from ...dsp.oscillator import OscillatorCore
-from .._util import jack_signal, knob_hz
+from .._util import _seed, jack_signal, knob_hz, slider_time
 
 TWO_PI = 2.0 * math.pi
 
@@ -112,12 +112,6 @@ WAVE_SAW = 1
 WAVE_PULSE = 2
 WAVE_TRI = 4
 WAVE_SINE = 8
-
-
-def slider_time(norm, span):
-    """A 0..1 knob as seconds, exponential across ``span``."""
-    low, high = span
-    return low * ((high / low) ** norm)
 
 
 class Poly8Voice(Module):
@@ -1072,14 +1066,6 @@ class Poly8Voice(Module):
         for node in (self._n_vcf, self._n_env1, self._n_env2, self._n_hpf):
             f.reset(node)
         self._hpf_was_on = False
-
-
-def _seed(text):
-    """A per-voice seed from the module's id, the same on every run."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h
 
 
 def _slop_factors(text):

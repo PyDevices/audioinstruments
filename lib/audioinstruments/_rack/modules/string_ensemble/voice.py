@@ -30,7 +30,7 @@ from ...core.module import Module
 from ...core.signal import BASE_FREQ_C4, BRIDGE_SCALE, add_scaled, copy_into, scaled_into
 from ...dsp.blocks import Ramp, linear_segment
 from ...dsp.oscillator import OscillatorCore
-from .._util import jack_signal
+from .._util import _seed, jack_signal
 from ..compact_organ.voice import PITCH_OCTAVES, frozen_hz
 
 #: The pulse width for the viola and violin: 25% duty cycle.
@@ -62,14 +62,6 @@ GRAPH_VOICE_SCALE = 0.25
 #: The graph's oscillators: (waveform, footage ratio), in the order the mix takes them.
 _SAW, _PULSE, _TRI = 1, 2, 4
 GRAPH_OSCS = ((_PULSE, 1.0), (_SAW, 1.0), (_TRI, 1.0), (_PULSE, 2.0))
-
-
-def _seed(text):
-    """A per-voice seed from the module's id."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h
 
 
 class StringEnsembleVoice(Module):

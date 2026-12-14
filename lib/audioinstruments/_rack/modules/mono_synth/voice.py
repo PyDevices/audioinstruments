@@ -28,7 +28,7 @@ from ...dsp.glide import GlideCore
 from ...dsp.ladder import LadderCore
 from ...dsp.noise import NoiseGenerator
 from ...dsp.oscillator import OscillatorCore
-from .._util import jack_signal, knob_hz, switch_index
+from .._util import _seed, jack_signal, knob_hz, slider_time, switch_index
 from ..mono101.voice import GAP_GAIN, GAP_THRESHOLD, GLIDE_SCALE, GLIDE_SHIFT, TRIG_SECONDS
 
 #: Contour times: attack 1 ms to 10 s, decay 4 ms to 35 s, exponential.
@@ -90,12 +90,6 @@ _WAVES = (
     (WAVE_PULSE, 1.0, 0.30),
     (WAVE_PULSE, 1.0, 0.15),
 )
-
-
-def slider_time(norm, span):
-    """A 0..1 knob mapped exponentially across ``span`` in seconds."""
-    low, high = span
-    return low * ((high / low) ** norm)
 
 
 def _render_osc12(core, n, base, cv, wave, dst, tmp):
@@ -919,11 +913,3 @@ class MonoSynthVoice(Module):
         self._egate_high = False
         self._trig = 0.0
         self._fresh = True
-
-
-def _seed(text):
-    """A per-voice noise seed from the module's id, the same on every run."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h

@@ -28,7 +28,7 @@ from ...dsp.glide import GlideCore
 from ...dsp.ladder import LadderCore
 from ...dsp.noise import NoiseGenerator
 from ...dsp.oscillator import OscillatorCore
-from .._util import jack_signal, knob_hz, switch_index
+from .._util import _seed, jack_signal, knob_hz, slider_time, switch_index
 
 #: Envelope time ranges: attack 1.5 ms to 3 s, decay and release 1.5 ms to 12 s.
 ATTACK_RANGE = (0.0015, 3.0)
@@ -69,12 +69,6 @@ GAP_THRESHOLD = 0.9
 #: exactly where the rack's float glide does.
 GLIDE_SCALE = 3.75
 GLIDE_SHIFT = 3.0 / 120.0
-
-
-def slider_time(norm, span):
-    """A 0..1 slider mapped exponentially across ``span`` in seconds."""
-    low, high = span
-    return low * ((high / low) ** norm)
 
 
 class Mono101Voice(Module):
@@ -697,11 +691,3 @@ class Mono101Voice(Module):
         f.set(self._n_pgate, 0, 0.0)  # or the pulse envelope would rise again, unasked
         self._egate_high = False
         self._trig = 0.0
-
-
-def _seed(text):
-    """A per-voice noise seed from the module's id, the same on every run."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h

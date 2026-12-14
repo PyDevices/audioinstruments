@@ -11,6 +11,20 @@ def knob_hz(norm, low_hz, high_hz):
     return low_hz * ((high_hz / low_hz) ** norm)
 
 
+def _seed(text):
+    """A per-voice seed from the module's id, the same on every run."""
+    h = 5381
+    for ch in text:
+        h = (h * 33 + ord(ch)) & 0xFFFF
+    return h
+
+
+def slider_time(norm, span):
+    """A 0..1 slider mapped exponentially across ``span``."""
+    low, high = span
+    return low * ((high / low) ** norm)
+
+
 def switch_index(value, count):
     """A switch parameter as a position 0..count-1."""
     return int(value) % count
