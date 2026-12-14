@@ -12,107 +12,74 @@ envelope and function generators, the sequencers, noise, sample and hold,
 glide and the granular engine. docs/how-it-works/audiodsp.md says why each is where it is.
 """
 
-from .amplifier import AmplifierCore
-from .biquad import BiquadFilter, MultimodeFilter, resonance_to_q
-from .blocks import EdgeDetector, Ramp, exp_segment, linear_segment
-from .chorus import BBDChorusCore
-from .delay import BBDDelayCore
-from .ensemble import EnsembleCore, EnsembleLine
-from .envelope import EnvelopeCore
-from .function_generator import AttenuverterCore, FunctionGeneratorCore, analog_or_into
-from .granular import GranularCore
-from .ladder import (
-    AcidFilterCore,
-    LadderCore,
-    NodeLadderCore,
-    PythonLadderCore,
-    fast_tanh,
-)
-from .lfo import LFOCore
-from .lpg import LowPassGateCore
-from .macro_oscillator import MacroOscillatorCore
-from .modal import (
-    ModalResonatorCore,
-    StringResonatorCore,
-    bar_ratios,
-    damping_to_decay,
-    membrane_ratios,
-)
-from .noise import NoiseGenerator
-from .oscillator import (
-    NodeOscillatorCore,
-    OscillatorCore,
-    PythonOscillatorCore,
-    WaveBlenderCore,
-    poly_blep,
-)
-from .reverb import ReverbCore, SpringReverbCore
-from .saturation import OverdriveCore
-from .sequencers import (
-    DrumSequencerCore,
-    PolyrhythmEngine,
-    PulseTrain,
-    ShiftRegisterCore,
-    StepSequencerCore,
-)
-from .twopole import CMOSFilterCore, SallenKeyHPFCore, SallenKeyLPFCore
-from .utility import GlideCore, SampleAndHoldCore, invert_into, offset_into, ring_mod_into
-from .wavefolder import WavefolderCore
-from .west_coast import WestCoastCore
+from .._lazy import load as _load
 
-__all__ = [
-    "AcidFilterCore",
-    "AmplifierCore",
-    "AttenuverterCore",
-    "BBDChorusCore",
-    "BBDDelayCore",
-    "BiquadFilter",
-    "CMOSFilterCore",
-    "DrumSequencerCore",
-    "EdgeDetector",
-    "EnsembleCore",
-    "EnsembleLine",
-    "EnvelopeCore",
-    "FunctionGeneratorCore",
-    "GlideCore",
-    "GranularCore",
-    "LFOCore",
-    "LadderCore",
-    "LowPassGateCore",
-    "MacroOscillatorCore",
-    "ModalResonatorCore",
-    "MultimodeFilter",
-    "NodeLadderCore",
-    "NodeOscillatorCore",
-    "NoiseGenerator",
-    "OscillatorCore",
-    "OverdriveCore",
-    "PolyrhythmEngine",
-    "PulseTrain",
-    "PythonLadderCore",
-    "PythonOscillatorCore",
-    "Ramp",
-    "ReverbCore",
-    "SallenKeyHPFCore",
-    "SallenKeyLPFCore",
-    "SampleAndHoldCore",
-    "ShiftRegisterCore",
-    "SpringReverbCore",
-    "StepSequencerCore",
-    "StringResonatorCore",
-    "WaveBlenderCore",
-    "WavefolderCore",
-    "WestCoastCore",
-    "analog_or_into",
-    "bar_ratios",
-    "damping_to_decay",
-    "exp_segment",
-    "fast_tanh",
-    "invert_into",
-    "linear_segment",
-    "membrane_ratios",
-    "offset_into",
-    "poly_blep",
-    "resonance_to_q",
-    "ring_mod_into",
-]
+_LAZY = {
+    "AcidFilterCore": "ladder",
+    "AmplifierCore": "amplifier",
+    "AttenuverterCore": "function_generator",
+    "BBDChorusCore": "chorus",
+    "BBDDelayCore": "delay",
+    "BiquadFilter": "biquad",
+    "CMOSFilterCore": "twopole",
+    "DrumSequencerCore": "sequencers",
+    "EdgeDetector": "blocks",
+    "EnsembleCore": "ensemble",
+    "EnsembleLine": "ensemble",
+    "EnvelopeCore": "envelope",
+    "FunctionGeneratorCore": "function_generator",
+    "GlideCore": "utility",
+    "GranularCore": "granular",
+    "LFOCore": "lfo",
+    "LadderCore": "ladder",
+    "LowPassGateCore": "lpg",
+    "MacroOscillatorCore": "macro_oscillator",
+    "ModalResonatorCore": "modal",
+    "MultimodeFilter": "biquad",
+    "NodeLadderCore": "ladder",
+    "NodeOscillatorCore": "oscillator",
+    "NoiseGenerator": "noise",
+    "OscillatorCore": "oscillator",
+    "OverdriveCore": "saturation",
+    "PolyrhythmEngine": "sequencers",
+    "PulseTrain": "sequencers",
+    "PythonLadderCore": "ladder",
+    "PythonOscillatorCore": "oscillator",
+    "Ramp": "blocks",
+    "ReverbCore": "reverb",
+    "SallenKeyHPFCore": "twopole",
+    "SallenKeyLPFCore": "twopole",
+    "SampleAndHoldCore": "utility",
+    "ShiftRegisterCore": "sequencers",
+    "SpringReverbCore": "reverb",
+    "StepSequencerCore": "sequencers",
+    "StringResonatorCore": "modal",
+    "WaveBlenderCore": "oscillator",
+    "WavefolderCore": "wavefolder",
+    "WestCoastCore": "west_coast",
+    "analog_or_into": "function_generator",
+    "bar_ratios": "modal",
+    "damping_to_decay": "modal",
+    "exp_segment": "blocks",
+    "fast_tanh": "ladder",
+    "invert_into": "utility",
+    "linear_segment": "blocks",
+    "membrane_ratios": "modal",
+    "offset_into": "utility",
+    "poly_blep": "oscillator",
+    "resonance_to_q": "biquad",
+    "ring_mod_into": "utility",
+}
+
+__all__ = sorted(_LAZY)
+
+
+def __getattr__(name):
+    # Keep the submodules available as attributes as well as the exports.
+    if name not in _LAZY and name in _LAZY.values():
+        return __import__(__name__ + "." + name, None, None, ("__name__",))
+    return _load(__name__, _LAZY, name, globals())
+
+
+def __dir__():
+    return sorted(set(globals()) | set(__all__) | set(_LAZY.values()))

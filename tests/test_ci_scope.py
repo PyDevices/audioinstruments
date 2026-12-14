@@ -136,10 +136,15 @@ def test_a_core_change_checks_every_instrument(repo):
     assert not out["full"] and out["reasons"]
 
 
-def test_a_new_core_in_a_package_is_only_its_importers_business(repo, tmp_path):
-    (tmp_path / "lib/audioinstruments/_rack/dsp/__init__.py").write_text(
-        "from .d1 import f\nfrom .d2 import f as g\n"
-    )
+@pytest.mark.parametrize(
+    "exports",
+    [
+        "from .d1 import f\nfrom .d2 import f as g\n",
+        '_LAZY = {"f": "d1", "g": "d2"}\n',
+    ],
+)
+def test_a_new_core_in_a_package_is_only_its_importers_business(repo, tmp_path, exports):
+    (tmp_path / "lib/audioinstruments/_rack/dsp/__init__.py").write_text(exports)
     (tmp_path / "lib/audioinstruments/_rack/modules/alpha.py").write_text("from ..dsp import f\n")
     (tmp_path / "lib/audioinstruments/_rack/modules/b/voice.py").write_text(
         "from ...dsp import g\n"

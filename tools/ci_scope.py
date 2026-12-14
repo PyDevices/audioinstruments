@@ -297,10 +297,8 @@ class Graph:
         The module itself and its parent packages (as nodes: a change to a
         package's ``__init__`` counts), and ``name`` as a submodule if it is
         one. If ``name`` is something the package's ``__init__`` re-exports,
-        the file it comes from. The package's other re-exports are not
-        reached: importing ``dsp.chorus`` runs ``dsp/__init__.py``, which
-        imports every core in ``dsp``, but only the chorus is the importer's
-        business.
+        the file it comes from. Other re-exports of the package are only
+        followed for a star import.
         """
         out = set(self.resolve(base)) if base else set()
         if name == "*":
@@ -313,7 +311,7 @@ class Graph:
         return out | self._exports(base).get(name, set())
 
     def _exports(self, package):
-        """Name -> files, for what a package's ``__init__`` imports at its top."""
+        """Name -> files, for a package's top-level and lazy re-exports."""
         if package in self._exported:
             return self._exported[package]
         self._exported[package] = out = {}
@@ -329,6 +327,22 @@ class Graph:
                     for alias in node.names:
                         out.setdefault(alias.asname or alias.name, set()).update(
                             self.from_targets(base, alias.name) - {init}
+                        )
+                elif (
+                    isinstance(node, ast.Assign)
+                    and isinstance(node.value, ast.Dict)
+                    and any(
+                        isinstance(target, ast.Name) and target.id == "_LAZY"
+                        for target in node.targets
+                    )
+                ):
+                    try:
+                        lazy = ast.literal_eval(node.value)
+                    except ValueError:
+                        continue
+                    for name, submodule in lazy.items():
+                        out.setdefault(name, set()).update(
+                            self.resolve(package + "." + submodule) - {init}
                         )
         return out
 

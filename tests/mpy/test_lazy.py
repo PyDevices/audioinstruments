@@ -86,6 +86,36 @@ def test_package_attribute_loads_only_its_submodule():
     assert "audioinstruments._rack.modules.pin_matrix3" not in sys.modules
 
 
+def test_dsp_exports_load_only_the_requested_submodule():
+    _purge()
+    import audioinstruments._rack.dsp as dsp
+
+    prefix = "audioinstruments._rack.dsp."
+    assert not any(name.startswith(prefix) for name in sys.modules)
+    if sys.implementation.name == "cpython":
+        assert set(dsp.__all__) <= set(dir(dsp))
+        assert "amplifier" in dir(dsp)
+        assert not any(name.startswith(prefix) for name in sys.modules)
+
+    from audioinstruments._rack.dsp import Ramp
+
+    assert dsp.Ramp is dsp.blocks.Ramp is Ramp
+    assert [name for name in sys.modules if name.startswith(prefix)] == [prefix + "blocks"]
+
+    amplifier = dsp.amplifier
+    assert dsp.AmplifierCore is amplifier.AmplifierCore
+    assert sorted(name for name in sys.modules if name.startswith(prefix)) == [
+        prefix + "amplifier",
+        prefix + "blocks",
+    ]
+
+    exports = {}
+    exec("from audioinstruments._rack.dsp import *", exports)
+    assert sorted(name for name in exports if not name.startswith("_")) == dsp.__all__
+    for name in dsp.__all__:
+        assert exports[name] is getattr(dsp, name)
+
+
 def test_unknown_name_raises():
     _purge()
     import audioinstruments._rack
