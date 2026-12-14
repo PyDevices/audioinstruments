@@ -29,6 +29,15 @@ clean. Render the twenty demos with
 `python examples/play_audio.py --no-live --wav` (into `wav_exports/`, which
 git ignores); one movement with its number as an argument.
 
+## Measure the MicroPython payload
+
+Use your firmware's `mpy-cross` to total the standalone `.mpy` files selected
+by `manifest.py` with its optimization settings. Add `--base /path/to/baseline`
+to compare with another source tree.
+
+    python tools/measure_mpy_size.py --micropython /path/to/micropython \
+        --mpy-cross /path/to/micropython/mpy-cross/build/mpy-cross --files
+
 ## No audio targets
 
 The modules give you the panels of the instruments that inspired them:
