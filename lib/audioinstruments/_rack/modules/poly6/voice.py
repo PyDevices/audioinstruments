@@ -31,7 +31,7 @@ from ...dsp.envelope import EnvelopeCore
 from ...dsp.ladder import LadderCore
 from ...dsp.noise import NoiseGenerator
 from ...dsp.oscillator import OscillatorCore
-from .._util import jack_signal, knob_hz
+from .._util import _seed, jack_signal, knob_hz, slider_time
 
 #: ADSR times: attack 1 ms to 10 s, decay and release 4 ms to 15 s.
 ATTACK_RANGE = (0.001, 10.0)
@@ -68,20 +68,6 @@ GAIN_SCALE = 1.4
 OSC_LEVEL = 0.25
 PITCH_OCTAVES = 20.0
 PWM_DEPTH = 1.6
-
-
-def slider_time(norm, span):
-    """A 0..1 slider as seconds, exponential across ``span``."""
-    low, high = span
-    return low * ((high / low) ** norm)
-
-
-def _seed(text):
-    """A per-voice noise seed from the module's id, the same on every run."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h
 
 
 class Poly6Voice(Module):

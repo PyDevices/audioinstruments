@@ -22,6 +22,7 @@ from ...core.signal import add_scaled, copy_into
 from ...dsp.chorus import LATENCY_FRAMES, BBDChorusCore
 from ...dsp.envelope import STATE_IDLE, STATE_SUSTAIN, EnvelopeCore
 from ...dsp.lfo import LFOCore
+from .._util import slider_time
 
 #: Ring modulator carrier frequency range across 0..10 knob: 1 Hz to 1 kHz exponential.
 RING_HZ = (1.0, 1000.0)
@@ -49,12 +50,6 @@ TREM_AM = 0.5
 
 #: Corner frequency of the output DC block high-pass in Hz.
 DC_HZ = 10.0
-
-
-def slider_time(norm, span):
-    """A 0..1 normalized knob value mapped exponentially across ``span``."""
-    low, high = span
-    return low * ((high / low) ** norm)
 
 
 class Poly80Output(Module):

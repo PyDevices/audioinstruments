@@ -17,6 +17,7 @@ from ...core.module import Module
 from ...dsp.blocks import EdgeDetector
 from ...dsp.lfo import LFOCore
 from ...dsp.noise import NoiseGenerator
+from .._util import _seed, slider_time
 
 #: Sub-oscillator speed range across the 0..10 knob: 0.7 Hz to 60 Hz exponential.
 SUB_HZ = (0.7, 60.0)
@@ -26,20 +27,6 @@ TOUCH_SPEED_OCT = 2.0
 
 #: PWM sub-oscillator speed range across 0..10 knob: 0.2 Hz to 20 Hz exponential.
 PWM_HZ = (0.2, 20.0)
-
-
-def slider_time(norm, span):
-    """A 0..1 normalized knob value mapped exponentially across ``span``."""
-    low, high = span
-    return low * ((high / low) ** norm)
-
-
-def _seed(text):
-    """A deterministic seed from the module id."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h
 
 
 class Poly80Mod(Module):

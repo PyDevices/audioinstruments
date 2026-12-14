@@ -32,7 +32,7 @@ from ...dsp.ladder import LadderCore
 from ...dsp.noise import NoiseGenerator
 from ...dsp.oscillator import OscillatorCore
 from ...dsp.utility import SampleAndHoldCore
-from .._util import jack_signal, knob_hz
+from .._util import _seed, jack_signal, knob_hz, slider_time
 
 TWO_PI = 2.0 * math.pi
 
@@ -92,20 +92,6 @@ ADSR_RELEASE_RANGE = (0.015, 10.0)
 AR_ATTACK_RANGE = (0.005, 5.0)
 AR_RELEASE_RANGE = (0.010, 8.0)
 ATTACK_TO_PEAK = 0.51
-
-
-def slider_time(norm, span):
-    """A 0..1 slider mapped exponentially across span in seconds."""
-    low, high = span
-    return low * ((high / low) ** norm)
-
-
-def _seed(text):
-    """A per-voice noise seed from the module's id, the same on every run."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h
 
 
 class DuoSynthVoice(Module):

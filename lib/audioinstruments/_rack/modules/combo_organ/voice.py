@@ -54,7 +54,7 @@ from ...core.signal import (
     to_int16,
 )
 from ...dsp.organ import DrawbarToneCore
-from .._util import jack_signal
+from .._util import _seed, jack_signal
 
 #: The highest bass key, as a MIDI note: B2 at 8'.
 BASS_TOP = 59
@@ -266,14 +266,6 @@ def _db_level(val):
     if val >= 8.0:
         return 1.0
     return 10.0 ** ((val - 8.0) * 3.0 / 20.0)
-
-
-def _seed(text):
-    """A per-voice seed from the module's id."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h
 
 
 class ComboOrganVoice(Module):

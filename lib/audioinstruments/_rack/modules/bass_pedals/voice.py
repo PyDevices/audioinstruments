@@ -30,7 +30,7 @@ from ...dsp.blocks import Ramp, exp_segment
 from ...dsp.envelope import EnvelopeCore
 from ...dsp.ladder import LadderCore
 from ...dsp.oscillator import OscillatorCore
-from .._util import jack_signal, switch_index
+from .._util import _seed, jack_signal, slider_time, switch_index
 
 #: The rack's scale for an octave of pitch or cutoff CV (1 V per octave on 10 V).
 OCTAVE_CV = 0.1
@@ -87,12 +87,6 @@ GAP_GAIN = 4.0
 GAP_THRESHOLD = 0.9
 GLIDE_SCALE = 3.75
 GLIDE_SHIFT = 3.0 / 120.0
-
-
-def slider_time(norm, span):
-    """A 0..1 slider mapped exponentially across ``span`` in seconds."""
-    low, high = span
-    return low * ((high / low) ** norm)
 
 
 def foot_loudness(x):
@@ -704,11 +698,3 @@ class BassPedalsVoice(Module):
         f.set(self._n_pgate, 0, 0.0)
         self._egate_high = False
         self._trig = 0.0
-
-
-def _seed(text):
-    """A per-voice seed from the module's id, the same on every run."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h

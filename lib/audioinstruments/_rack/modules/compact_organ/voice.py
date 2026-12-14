@@ -32,7 +32,7 @@ from ...core.module import Module
 from ...core.signal import BASE_FREQ_C4, BRIDGE_SCALE, add, clear_buffer, copy_into, mul, scale
 from ...dsp.blocks import Ramp, linear_segment
 from ...dsp.oscillator import OscillatorCore
-from .._util import jack_signal
+from .._util import _seed, jack_signal
 
 #: Gate opening and closing ramp time in seconds (fast switch keyboard).
 KEY_RAMP_S = 0.003
@@ -96,14 +96,6 @@ def frozen_hz(sample_rate, frames):
             break
         hz = _f32(hz * (1.0 + (step - dt) / step))  # nudge it by about the error
     return hz
-
-
-def _seed(text):
-    """A per-voice seed from the module's id."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h
 
 
 class CompactOrganVoice(Module):

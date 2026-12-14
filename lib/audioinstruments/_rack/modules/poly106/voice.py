@@ -38,7 +38,7 @@ from ...dsp.envelope import EnvelopeCore
 from ...dsp.ladder import LadderCore
 from ...dsp.noise import NoiseGenerator
 from ...dsp.oscillator import OscillatorCore
-from .._util import jack_signal, knob_hz
+from .._util import _seed, jack_signal, knob_hz, slider_time
 
 #: The sliders' times: attack 1.5 ms to 3 s, decay and release 1.5 ms to 12 s.
 #: The attack is the time to the peak; EnvelopeCore's attack time reaches it
@@ -67,12 +67,6 @@ PWM_PER_CV = 0.8
 OSC_LEVEL = 0.25
 PITCH_OCTAVES = 20.0
 PWM_DEPTH = 1.6
-
-
-def slider_time(norm, span):
-    """A 0..1 slider as seconds, exponential across ``span``."""
-    low, high = span
-    return low * ((high / low) ** norm)
 
 
 class Poly106Voice(Module):
@@ -505,11 +499,3 @@ class Poly106Voice(Module):
         f = self._fragment
         for node in (self._n_vcf, self._n_env, self._n_genv, self._n_noise):
             f.reset(node)
-
-
-def _seed(text):
-    """A per-voice noise seed from the module's id, the same on every run."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h

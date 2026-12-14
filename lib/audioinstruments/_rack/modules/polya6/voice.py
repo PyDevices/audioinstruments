@@ -31,7 +31,7 @@ from ...dsp.ladder import LadderCore
 from ...dsp.lfo import LFOCore
 from ...dsp.oscillator import OscillatorCore
 from ...dsp.utility import SampleAndHoldCore
-from .._util import jack_signal
+from .._util import _seed, jack_signal
 
 TWO_PI = 2.0 * math.pi
 
@@ -82,14 +82,6 @@ SLOP_PITCH = 10.0 / 12000.0
 SLOP_DRIFT = 2.0 / 12000.0
 SLOP_CUTOFF = 0.1 / 6.0
 DRIFT_HZ_RANGE = (0.08, 0.26)
-
-
-def _seed(text):
-    """A per-voice seed from the module's id."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h
 
 
 _LFOS = (0, 1)

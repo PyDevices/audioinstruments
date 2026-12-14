@@ -36,7 +36,7 @@ from ...dsp.envelope import STATE_IDLE, STATE_SUSTAIN, EnvelopeCore
 from ...dsp.glide import GlideCore
 from ...dsp.noise import NoiseGenerator
 from ...dsp.oscillator import OscillatorCore
-from .._util import jack_signal
+from .._util import _seed, jack_signal, slider_time
 
 TWO_PI = 2.0 * math.pi
 
@@ -159,20 +159,6 @@ VCA_GAIN = 0.6
 
 #: Minimum cutoff frequency in Hz.
 MIN_HZ = 10.0
-
-
-def slider_time(norm, span):
-    """A 0..1 normalized knob value mapped exponentially across ``span``."""
-    low, high = span
-    return low * ((high / low) ** norm)
-
-
-def _seed(text):
-    """Deterministic seed from the module id."""
-    h = 5381
-    for ch in text:
-        h = (h * 33 + ord(ch)) & 0xFFFF
-    return h
 
 
 class Poly80Channel:
