@@ -21,6 +21,7 @@ voices in ``build_shared``. Latency is 0.
 """
 
 from ..adapter import VoicePatch
+from . import _patches
 
 #: The spread of stacked voices in unison, in semitones per knob unit: 0.09 at
 #: the fresh 3.0, 0.3 at 10 (about +-30 cents at the outer voices).
@@ -431,10 +432,7 @@ class PolyXa(VoicePatch):
         8: "UNIPOLAR",
         9: "UNIPOLAR",
     }
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.lfo = None

@@ -19,6 +19,7 @@ together.
 """
 
 from ..adapter import VoicePatch
+from . import _patches
 
 VOICES = 49
 LATENCY_SAMPLES = 0
@@ -225,10 +226,7 @@ class CompactOrgan(VoicePatch):
         6: "TOGGLE",
         7: "TOGGLE",
     }
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.vibrato = None

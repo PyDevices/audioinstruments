@@ -29,6 +29,7 @@ The plucked-reed modal bank delays audio by 256 frames (5.3 ms at 48 kHz);
 
 from ..adapter import VoicePatch
 from ..core.bridge import ChunkedBridge
+from . import _patches
 
 #: Controls on a 0..10 slider; voice parameters are received as 0..1.
 SLIDERS = (
@@ -110,10 +111,7 @@ class ReedPiano(VoicePatch):
     LATENCY_SAMPLES = ChunkedBridge.FRAMES
     MACRO_LABELS = MACROS
     MACRO_MODES = {i: "UNIPOLAR" for i in range(len(MACROS))}
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.output = None
