@@ -4,7 +4,6 @@
 """Hi-hat modules for Rhythm909, inspired by the TR-909 closed and open hi-hats."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import (
     clear_buffer,
     create_buffer,
@@ -12,10 +11,10 @@ from ...core.signal import (
     scale,
 )
 from ...dsp.drums import BitDepthRateCore, MetallicBankCore, OneShotEnvelopeCore
-from .._drums_graph import CrushGraph, MetallicBankGraph
+from .._drums_graph import CrushGraph, GraphDrum, MetallicBankGraph
 
 
-class Rhythm909ClosedHat(Module):
+class Rhythm909ClosedHat(GraphDrum):
     NAME = "Rhythm909ClosedHat"
     DISPLAY_NAME = "Rhythm909 Closed Hat"
     HP = 6
@@ -127,10 +126,6 @@ class Rhythm909ClosedHat(Module):
         f.on_reset(self._graph_reset)
         self._graph_params()
 
-    def _graph_velocity(self, value):
-        self._velocity = value
-        self._graph_params()
-
     def _graph_reset(self):
         self._bank.reset(self._fragment)
         self._crush.reset(self._fragment)
@@ -150,7 +145,7 @@ class Rhythm909ClosedHat(Module):
         )
 
 
-class Rhythm909OpenHat(Module):
+class Rhythm909OpenHat(GraphDrum):
     NAME = "Rhythm909OpenHat"
     DISPLAY_NAME = "Rhythm909 Open Hat"
     HP = 6
@@ -254,10 +249,6 @@ class Rhythm909OpenHat(Module):
         f.bind(("level", "decay", "accent", "bits", "crush"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

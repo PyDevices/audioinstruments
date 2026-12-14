@@ -5,7 +5,6 @@
 
 from ...core.graph import UNIT
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import (
     add_scaled,
     clear_buffer,
@@ -17,10 +16,10 @@ from ...core.signal import (
 from ...dsp.biquad import BiquadFilter
 from ...dsp.drums import BridgedTDrumCore, OneShotEnvelopeCore
 from ...dsp.noise import NoiseGenerator
-from .._drums_graph import BridgedTGraph
+from .._drums_graph import BridgedTGraph, GraphDrum
 
 
-class Rhythm78Snare(Module):
+class Rhythm78Snare(GraphDrum):
     """Analog snare drum circuit with gentle 200 Hz tone and band-passed noise."""
 
     NAME = "Rhythm78Snare"
@@ -153,10 +152,6 @@ class Rhythm78Snare(Module):
         f.bind(("level", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

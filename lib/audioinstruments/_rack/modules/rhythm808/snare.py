@@ -5,13 +5,12 @@
 
 from ...core.graph import UNIT
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import scale
 from ...dsp.drums import NoiseSnareCore
-from .._drums_graph import BridgedTGraph
+from .._drums_graph import BridgedTGraph, GraphDrum
 
 
-class Rhythm808Snare(Module):
+class Rhythm808Snare(GraphDrum):
     NAME = "Rhythm808Snare"
     DISPLAY_NAME = "Rhythm808 Snare Drum"
     HP = 8
@@ -105,10 +104,6 @@ class Rhythm808Snare(Module):
         f.bind(("level", "tone", "snappy", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

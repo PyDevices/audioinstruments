@@ -4,10 +4,9 @@
 """Tom module for Rhythm909, inspired by the TR-909 low, mid, and high toms."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import SweptOscillatorDrumCore
-from .._drums_graph import SweptOscGraph
+from .._drums_graph import GraphDrum, SweptOscGraph
 
 TOM_SPECS = {
     "low": {"freq_range": (80.0, 120.0), "decay_base": 0.35},
@@ -16,7 +15,7 @@ TOM_SPECS = {
 }
 
 
-class Rhythm909Tom(Module):
+class Rhythm909Tom(GraphDrum):
     NAME = "Rhythm909Tom"
     DISPLAY_NAME = "Rhythm909 Tom"
     HP = 6
@@ -127,10 +126,6 @@ class Rhythm909Tom(Module):
         """Start the sine a quarter-cycle behind, where the rack's shaped triangle starts."""
         self._so.prime_frequency(self.block_size)
         run(self._fragment.bits, (self._so.n_osc,))
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

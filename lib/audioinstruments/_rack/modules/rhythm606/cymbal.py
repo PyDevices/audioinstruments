@@ -5,7 +5,6 @@
 
 from ...core.graph import UNIT
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import (
     add,
     add_scaled,
@@ -18,10 +17,10 @@ from ...core.signal import (
 from ...dsp.biquad import BiquadFilter
 from ...dsp.drums import MetallicBankCore, OneShotEnvelopeCore
 from ...dsp.noise import NoiseGenerator
-from .._drums_graph import MetallicBankGraph
+from .._drums_graph import GraphDrum, MetallicBankGraph
 
 
-class Rhythm606Cymbal(Module):
+class Rhythm606Cymbal(GraphDrum):
     NAME = "Rhythm606Cymbal"
     DISPLAY_NAME = "Rhythm606 Cymbal"
     HP = 8
@@ -193,10 +192,6 @@ class Rhythm606Cymbal(Module):
         f.bind(("level", "accent", "tune", "decay"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

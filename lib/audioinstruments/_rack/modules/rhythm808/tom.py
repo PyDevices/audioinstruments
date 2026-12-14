@@ -4,10 +4,9 @@
 """Tom module for Rhythm808, inspired by the TR-808 low, mid, and high toms."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import BridgedTDrumCore
-from .._drums_graph import BridgedTGraph
+from .._drums_graph import BridgedTGraph, GraphDrum
 
 TOM_SPECS = {
     "low": {"freq_range": (80.0, 100.0), "decay": 0.35, "drop": 60.0, "hpf": 30.0},
@@ -16,7 +15,7 @@ TOM_SPECS = {
 }
 
 
-class Rhythm808Tom(Module):
+class Rhythm808Tom(GraphDrum):
     NAME = "Rhythm808Tom"
     DISPLAY_NAME = "Rhythm808 Tom"
     HP = 6
@@ -109,10 +108,6 @@ class Rhythm808Tom(Module):
         f.bind(("level", "tuning", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

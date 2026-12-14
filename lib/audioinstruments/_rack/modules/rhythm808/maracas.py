@@ -4,13 +4,12 @@
 """Maracas module for Rhythm808, inspired by the TR-808 maracas."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import scale
 from ...dsp.drums import MaracasCore
-from .._drums_graph import MaracasGraph
+from .._drums_graph import GraphDrum, MaracasGraph
 
 
-class Rhythm808Maracas(Module):
+class Rhythm808Maracas(GraphDrum):
     NAME = "Rhythm808Maracas"
     DISPLAY_NAME = "Rhythm808 Maracas"
     HP = 6
@@ -65,10 +64,6 @@ class Rhythm808Maracas(Module):
         f.bind(("level", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

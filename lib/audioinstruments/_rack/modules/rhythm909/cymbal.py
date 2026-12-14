@@ -4,7 +4,6 @@
 """Crash and ride cymbal modules for Rhythm909, inspired by the TR-909 cymbals."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import (
     add_scaled,
     clear_buffer,
@@ -17,10 +16,25 @@ from ...dsp.biquad import BiquadFilter
 from ...dsp.drums import BitDepthRateCore, MetallicBankCore, OneShotEnvelopeCore
 from ...dsp.noise import NoiseGenerator
 from ...dsp.oscillator import OscillatorCore
-from .._drums_graph import CRASH_TIMES, RIDE_TIMES, Cymbal909Graph, relative_decay
+from .._drums_graph import CRASH_TIMES, RIDE_TIMES, Cymbal909Graph, GraphDrum, relative_decay
 
 
-class Rhythm909Crash(Module):
+class _Cymbal(GraphDrum):
+    def _graph_reset(self):
+        self._cym.reset(self._fragment)
+
+    def _graph_params(self):
+        self._cym.apply(
+            tune=self.tune,
+            bits=self.bits,
+            crush=bool(self.crush),
+            accent=self.accent / 10.0,
+            velocity=self._velocity,
+            level=self.level,
+        )
+
+
+class Rhythm909Crash(_Cymbal):
     NAME = "Rhythm909Crash"
     DISPLAY_NAME = "Rhythm909 Crash Cymbal"
     HP = 8
@@ -185,25 +199,8 @@ class Rhythm909Crash(Module):
         f.on_reset(self._graph_reset)
         self._graph_params()
 
-    def _graph_velocity(self, value):
-        self._velocity = value
-        self._graph_params()
 
-    def _graph_reset(self):
-        self._cym.reset(self._fragment)
-
-    def _graph_params(self):
-        self._cym.apply(
-            tune=self.tune,
-            bits=self.bits,
-            crush=bool(self.crush),
-            accent=self.accent / 10.0,
-            velocity=self._velocity,
-            level=self.level,
-        )
-
-
-class Rhythm909Ride(Module):
+class Rhythm909Ride(_Cymbal):
     NAME = "Rhythm909Ride"
     DISPLAY_NAME = "Rhythm909 Ride Cymbal"
     HP = 8
@@ -372,20 +369,3 @@ class Rhythm909Ride(Module):
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
         self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
-        self._graph_params()
-
-    def _graph_reset(self):
-        self._cym.reset(self._fragment)
-
-    def _graph_params(self):
-        self._cym.apply(
-            tune=self.tune,
-            bits=self.bits,
-            crush=bool(self.crush),
-            accent=self.accent / 10.0,
-            velocity=self._velocity,
-            level=self.level,
-        )

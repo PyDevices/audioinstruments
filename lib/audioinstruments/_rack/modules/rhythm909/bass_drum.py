@@ -4,13 +4,12 @@
 """Bass drum module for Rhythm909, inspired by the TR-909 bass drum."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import scale
 from ...dsp.drums import SweptOscillatorDrumCore
-from .._drums_graph import SweptOscGraph
+from .._drums_graph import GraphDrum, SweptOscGraph
 
 
-class Rhythm909BassDrum(Module):
+class Rhythm909BassDrum(GraphDrum):
     NAME = "Rhythm909BassDrum"
     DISPLAY_NAME = "Rhythm909 Bass Drum"
     HP = 8
@@ -100,10 +99,6 @@ class Rhythm909BassDrum(Module):
         """Start the sine a quarter-cycle behind, where the rack's shaped triangle starts."""
         self._so.prime_frequency(self.block_size)
         run(self._fragment.bits, (self._so.n_osc,))
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

@@ -4,14 +4,13 @@
 """Hi-hat and cymbal voice modules for Rhythm78, inspired by the Roland CR-78."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import scale
 from ...dsp.blocks import EdgeDetector
 from ...dsp.drums import NoiseHatCore
-from .._drums_graph import NoiseHatGraph
+from .._drums_graph import GraphDrum, NoiseHatGraph
 
 
-class Rhythm78HiHat(Module):
+class Rhythm78HiHat(GraphDrum):
     """Noise hi-hat voice: closed (keys 42, 44) and open (key 46) sharing one circuit."""
 
     NAME = "Rhythm78HiHat"
@@ -114,10 +113,6 @@ class Rhythm78HiHat(Module):
         self._cv = value
         self._graph_params()
 
-    def _graph_velocity(self, value):
-        self._velocity = value
-        self._graph_params()
-
     def _graph_reset(self):
         self._g.reset(self._fragment)
 
@@ -140,7 +135,7 @@ class Rhythm78HiHat(Module):
         )
 
 
-class Rhythm78Cymbal(Module):
+class Rhythm78Cymbal(GraphDrum):
     """Noise cymbal voice: lower voiced and longer decay (1.2 s)."""
 
     NAME = "Rhythm78Cymbal"
@@ -205,10 +200,6 @@ class Rhythm78Cymbal(Module):
         f.bind(("level", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

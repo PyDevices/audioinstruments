@@ -4,10 +4,9 @@
 """Bridged-T drum voice module for Rhythm78, inspired by the Roland CR-78."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import BridgedTDrumCore
-from .._drums_graph import BridgedTGraph
+from .._drums_graph import BridgedTGraph, GraphDrum
 
 DRUM_SPECS = {
     "bd": {
@@ -73,7 +72,7 @@ DRUM_SPECS = {
 }
 
 
-class Rhythm78Drum(Module):
+class Rhythm78Drum(GraphDrum):
     """Bridged-T drum voice for Rhythm78 bass drum, rim shot, claves, bongos, and conga."""
 
     NAME = "Rhythm78Drum"
@@ -162,10 +161,6 @@ class Rhythm78Drum(Module):
         f.bind(("level", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

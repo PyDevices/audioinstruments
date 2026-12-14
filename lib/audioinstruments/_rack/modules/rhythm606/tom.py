@@ -4,10 +4,9 @@
 """Low and high tom modules for Rhythm606, inspired by the TR-606 toms."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import BridgedTDrumCore
-from .._drums_graph import BridgedTGraph
+from .._drums_graph import BridgedTGraph, GraphDrum
 
 TOM_SPECS = {
     "low": {"base_freq": 120.0, "hpf": 35.0},
@@ -15,7 +14,7 @@ TOM_SPECS = {
 }
 
 
-class Rhythm606Tom(Module):
+class Rhythm606Tom(GraphDrum):
     NAME = "Rhythm606Tom"
     DISPLAY_NAME = "Rhythm606 Tom"
     HP = 6
@@ -110,10 +109,6 @@ class Rhythm606Tom(Module):
         f.bind(("level", "accent", "tune", "decay"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

@@ -4,7 +4,6 @@
 """Closed and open hi-hat modules for Rhythm808, inspired by the TR-808."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import (
     clear_buffer,
     create_buffer,
@@ -12,10 +11,10 @@ from ...core.signal import (
     scale,
 )
 from ...dsp.drums import MetallicBankCore, OneShotEnvelopeCore
-from .._drums_graph import MetallicBankGraph
+from .._drums_graph import GraphDrum, MetallicBankGraph
 
 
-class Rhythm808ClosedHat(Module):
+class Rhythm808ClosedHat(GraphDrum):
     NAME = "Rhythm808ClosedHat"
     DISPLAY_NAME = "Rhythm808 Closed Hat"
     HP = 6
@@ -94,10 +93,6 @@ class Rhythm808ClosedHat(Module):
         f.on_reset(self._graph_reset)
         self._graph_params()
 
-    def _graph_velocity(self, value):
-        self._velocity = value
-        self._graph_params()
-
     def _graph_reset(self):
         self._bank.reset(self._fragment)
 
@@ -112,7 +107,7 @@ class Rhythm808ClosedHat(Module):
         )
 
 
-class Rhythm808OpenHat(Module):
+class Rhythm808OpenHat(GraphDrum):
     NAME = "Rhythm808OpenHat"
     DISPLAY_NAME = "Rhythm808 Open Hat"
     HP = 6
@@ -194,10 +189,6 @@ class Rhythm808OpenHat(Module):
         f.bind(("level", "decay", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

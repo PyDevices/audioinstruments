@@ -6,13 +6,12 @@
 import math
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import scale
 from ...dsp.drums import HandClapCore
-from .._drums_graph import HandClapGraph
+from .._drums_graph import GraphDrum, HandClapGraph
 
 
-class Rhythm909Clap(Module):
+class Rhythm909Clap(GraphDrum):
     NAME = "Rhythm909Clap"
     DISPLAY_NAME = "Rhythm909 Hand Clap"
     HP = 6
@@ -80,10 +79,6 @@ class Rhythm909Clap(Module):
         f.bind(("level", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

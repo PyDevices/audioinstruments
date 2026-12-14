@@ -4,10 +4,9 @@
 """Conga module for Rhythm808, inspired by the TR-808 low, mid, and high congas."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import BridgedTDrumCore
-from .._drums_graph import BridgedTGraph
+from .._drums_graph import BridgedTGraph, GraphDrum
 
 CONGA_SPECS = {
     "low": {"freq_range": (165.0, 220.0), "decay": 0.22, "drop": 15.0, "hpf": 50.0},
@@ -16,7 +15,7 @@ CONGA_SPECS = {
 }
 
 
-class Rhythm808Conga(Module):
+class Rhythm808Conga(GraphDrum):
     NAME = "Rhythm808Conga"
     DISPLAY_NAME = "Rhythm808 Conga"
     HP = 6
@@ -105,10 +104,6 @@ class Rhythm808Conga(Module):
         f.bind(("level", "tuning", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

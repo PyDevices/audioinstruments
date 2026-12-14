@@ -4,7 +4,6 @@
 """Rim shot module for Rhythm909, inspired by the TR-909 rim shot."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import (
     add_scaled,
     clear_buffer,
@@ -15,10 +14,10 @@ from ...core.signal import (
 from ...dsp.biquad import BiquadFilter
 from ...dsp.blocks import EdgeDetector
 from ...dsp.drums import BridgedTDrumCore
-from .._drums_graph import BridgedTGraph
+from .._drums_graph import BridgedTGraph, GraphDrum
 
 
-class Rhythm909RimShot(Module):
+class Rhythm909RimShot(GraphDrum):
     NAME = "Rhythm909RimShot"
     DISPLAY_NAME = "Rhythm909 Rim Shot"
     HP = 6
@@ -141,10 +140,6 @@ class Rhythm909RimShot(Module):
         f.bind(("level", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):
