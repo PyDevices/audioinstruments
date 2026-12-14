@@ -3,9 +3,8 @@
 # SPDX-License-Identifier: MIT
 """Tom module for Rhythm909, inspired by the TR-909 low, mid, and high toms."""
 
-from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import SweptOscillatorDrumCore
-from .._drums_graph import GraphDrum, SweptOscGraph
+from .._drums_graph import SpecDrumVoice, SweptOscGraph
 
 TOM_SPECS = {
     "low": {"freq_range": (80.0, 120.0), "decay_base": 0.35},
@@ -14,134 +13,66 @@ TOM_SPECS = {
 }
 
 
-class Rhythm909Tom(GraphDrum):
+class Rhythm909Tom(SpecDrumVoice):
     NAME = "Rhythm909Tom"
     DISPLAY_NAME = "Rhythm909 Tom"
-    HP = 6
-
-    def __init__(
-        self, name, which="low", sample_rate=DEFAULT_SAMPLE_RATE, block_size=DEFAULT_BLOCK_SIZE
-    ):
-        self.which = which
-        super().__init__(name, sample_rate=sample_rate, block_size=block_size)
+    SPECS = TOM_SPECS
+    PARAMS = (("level", 7.0), ("tune", 5.0), ("decay", 5.0), ("accent", 5.0))
+    GAIN = 2.095
+    CORE_CLS = SweptOscillatorDrumCore
+    GRAPH_CLS = SweptOscGraph
+    GRAPH_ATTR = "_so"
+    GRAPH_SR = True
+    GRAPH_KW = (("noise", True), ("noise_filter_mode", "HP"))
+    PRIME = True
 
     def set_which(self, which):
         self.which = which
         spec = TOM_SPECS[which]
         self.decay_base = spec["decay_base"]
         lo, hi = spec["freq_range"]
-        t = max(0.0, min(1.0, self.tune / 10.0))
-        self.core.frequency = lo + t * (hi - lo)
+        self.core.frequency = lo + max(0.0, min(1.0, self.tune / 10.0)) * (hi - lo)
 
-    def _build(self):
-        self._build_drum_jacks()
-
-        sr, bs = self.sample_rate, self.block_size
-        spec = TOM_SPECS.get(getattr(self, "which", "low"), TOM_SPECS["low"])
+    def _init_core(self):
+        spec = self._spec()
         self.decay_base = spec["decay_base"]
-
-        self.core = SweptOscillatorDrumCore(sr, bs)
         lo, hi = spec["freq_range"]
-        self.core.frequency = (lo + hi) * 0.5
-        self.core.pitch_drop_cents = 2800.0
-        self.core.sweep_time_sec = 0.035
-        self.core.decay = self.decay_base
-        self.core.click_level = 0.20
-        self.core.click_tone_hz = 2500.0
-        self.core.noise_mix = 0.08
-        self.core.noise_decay_sec = 0.08
-        self.core.shape = 1.0
-
-        self.add_param("level", default=7.0, min_val=0.0, max_val=10.0)
-        self.add_param("tune", default=5.0, min_val=0.0, max_val=10.0)
-        self.add_param("decay", default=5.0, min_val=0.0, max_val=10.0)
-        self.add_param("accent", default=5.0, min_val=0.0, max_val=10.0)
-        self.level = 7.0
-        self.tune = 5.0
-        self.decay = 5.0
-        self.accent = 5.0
-
-    def on_param(self, name, value):
-        setattr(self, name, value)
-
-    def set_block_size(self, block_size):
-        super().set_block_size(block_size)
-        self.core.set_block_size(block_size)
-
-    def reset(self):
-        super().reset()
-        self.core.reset()
+        c = self.core
+        c.frequency = (lo + hi) * 0.5
+        c.pitch_drop_cents = 2800.0
+        c.sweep_time_sec = 0.035
+        c.decay = self.decay_base
+        c.click_level = 0.20
+        c.click_tone_hz = 2500.0
+        c.noise_mix = 0.08
+        c.noise_decay_sec = 0.08
+        c.shape = 1.0
 
     def process(self, block_size):
         gate = self.gate_in.get_buffer()
-        vel = self.vel_in.get_buffer()
-        v = float(vel[0]) if vel is not None else 100.0 / 127.0
-        v = max(0.0, min(1.0, v))
-
-        a = self.accent / 10.0
-        accent_gain = (1.0 - a) + a * (v**1.85)
-
-        spec = TOM_SPECS.get(getattr(self, "which", "low"), TOM_SPECS["low"])
-        lo, hi = spec["freq_range"]
-        t = self.tune / 10.0
-        self.core.frequency = lo + t * (hi - lo)
-
-        # Decay: 150 ms to 800 ms
+        v = self._vel()
+        lo, hi = self._spec()["freq_range"]
+        self.core.frequency = lo + (self.tune / 10.0) * (hi - lo)
         self.core.decay = 0.150 + (self.decay / 10.0) * 0.650
+        a = self.accent / 10.0
+        self._render(gate, v, (1.0 - a) + a * (v**1.85))
 
-        out = self.audio_out.buffer
-        self.core.render(gate, out, velocity=v)
-
-        gain = (self.level / 10.0) * accent_gain * 2.095
-        scale(out, gain)
-
-    # -- as a graph fragment ------------------------------------------------------------
-
-    def fragment(self, f):
-        """``SweptOscillatorDrumCore``'s shaped sine, click and a small noise mix."""
+    def _init_graph(self, f, g):
         import audiotone
 
-        self._fragment = f
-        self._so = SweptOscGraph(
-            f,
-            f.input(self.gate_in),
-            f.output(self.audio_out),
-            sample_rate=self.sample_rate,
-            noise=True,
-            noise_filter_mode="HP",
-        )
-        self._so.set_noise_filter(audiotone.HIGH_PASS, 2000.0, 1.0)
-        self._velocity = 100.0 / 127.0
-        f.bind(("level", "tune", "decay", "accent"), self._graph_params)
-        f.watch(self.vel_in, self._graph_velocity)
-        f.prime(self._graph_prime)
-        f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_prime(self, run):
-        """Start the sine a quarter-cycle behind, where the rack's shaped triangle starts."""
-        self._so.prime_frequency(self.block_size)
-        run(self._fragment.bits, (self._so.n_osc,))
-        self._graph_params()
-
-    def _graph_reset(self):
-        self._so.reset(self._fragment)
+        g.set_noise_filter(audiotone.HIGH_PASS, 2000.0, 1.0)
 
     def _graph_params(self):
-        v = max(0.0, min(1.0, self._velocity))
-        a = self.accent / 10.0
-        accent_gain = (1.0 - a) + a * (v**1.85)
-        spec = TOM_SPECS.get(getattr(self, "which", "low"), TOM_SPECS["low"])
-        lo, hi = spec["freq_range"]
-        t = self.tune / 10.0
+        v = self._gvel()
+        lo, hi = self._spec()["freq_range"]
         self._so.apply(
-            frequency=lo + t * (hi - lo),
+            frequency=lo + (self.tune / 10.0) * (hi - lo),
             decay_sec=0.150 + (self.decay / 10.0) * 0.650,
             drop_cents=2800.0,
             bend_time_sec=0.035,
             click_level=0.20,
             click_tone_hz=2500.0,
-            gain=(self.level / 10.0) * accent_gain * 2.095,
+            gain=self._gain(v),
             velocity=v,
             noise_mix=0.08,
             noise_decay_sec=0.08,

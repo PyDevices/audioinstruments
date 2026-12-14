@@ -5,7 +5,7 @@
 
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import BridgedTDrumCore
-from .._drums_graph import BridgedTGraph, GraphDrum
+from .._drums_graph import BridgedTGraph, SpecDrumVoice
 
 DRUM_SPECS = {
     "bd": {
@@ -71,102 +71,49 @@ DRUM_SPECS = {
 }
 
 
-class Rhythm78Drum(GraphDrum):
+class Rhythm78Drum(SpecDrumVoice):
     """Bridged-T drum voice for Rhythm78 bass drum, rim shot, claves, bongos, and conga."""
 
     NAME = "Rhythm78Drum"
     DISPLAY_NAME = "Rhythm78 Drum"
-    HP = 6
+    DEFAULT_WHICH = "bd"
+    SPECS = DRUM_SPECS
+    CORE_CLS = BridgedTDrumCore
+    GRAPH_CLS = BridgedTGraph
+    GRAPH_ATTR = "_bt"
+    GRAPH_SR = True
 
     def __init__(
         self, name, which="bd", sample_rate=DEFAULT_SAMPLE_RATE, block_size=DEFAULT_BLOCK_SIZE
     ):
-        self.which = which
-        super().__init__(name, sample_rate=sample_rate, block_size=block_size)
+        super().__init__(name, which, sample_rate, block_size)
 
     def set_which(self, which):
         self.which = which
-        spec = DRUM_SPECS.get(which, DRUM_SPECS["bd"])
-        self.core.frequency = spec["freq"]
-        self.core.decay = spec["decay"]
-        self.core.pitch_drop_cents = spec["drop"]
-        self.core.bend_time_sec = spec["bend_time"]
-        self.core.click_level = spec["click"]
-        self.core.click_tone_hz = spec["click_tone"]
-        self.core.hpf_hz = spec["hpf"]
+        self._init_core()
 
-    def _build(self):
-        self._build_drum_jacks()
-
-        sr, bs = self.sample_rate, self.block_size
-        which = getattr(self, "which", "bd")
-        spec = DRUM_SPECS.get(which, DRUM_SPECS["bd"])
-
-        self.core = BridgedTDrumCore(sr, bs)
-        self.core.frequency = spec["freq"]
-        self.core.decay = spec["decay"]
-        self.core.pitch_drop_cents = spec["drop"]
-        self.core.bend_time_sec = spec["bend_time"]
-        self.core.click_level = spec["click"]
-        self.core.click_tone_hz = spec["click_tone"]
-        self.core.noise_mix = 0.0
-        self.core.hpf_hz = spec["hpf"]
-
-        self.add_param("level", default=7.0, min_val=0.0, max_val=10.0)
-        self.add_param("accent", default=5.0, min_val=0.0, max_val=10.0)
-        self.level = 7.0
-        self.accent = 5.0
-
-    def on_param(self, name, value):
-        setattr(self, name, value)
-
-    def set_block_size(self, block_size):
-        super().set_block_size(block_size)
-        self.core.set_block_size(block_size)
-
-    def reset(self):
-        super().reset()
-        self.core.reset()
+    def _init_core(self):
+        spec = self._spec()
+        c = self.core
+        c.frequency = spec["freq"]
+        c.decay = spec["decay"]
+        c.pitch_drop_cents = spec["drop"]
+        c.bend_time_sec = spec["bend_time"]
+        c.click_level = spec["click"]
+        c.click_tone_hz = spec["click_tone"]
+        c.noise_mix = 0.0
+        c.hpf_hz = spec["hpf"]
 
     def process(self, block_size):
         gate = self.gate_in.get_buffer()
-        vel = self.vel_in.get_buffer()
-        v = float(vel[0]) if vel is not None else 100.0 / 127.0
-        v = max(0.0, min(1.0, v))
-
-        a = self.accent / 10.0
-        accent_gain = (1.0 - a) + a * (v**1.85)
-
+        v = self._vel()
         out = self.audio_out.buffer
         self.core.render(gate, out, velocity=v)
-
-        spec = DRUM_SPECS.get(self.which, DRUM_SPECS["bd"])
-        gain = (self.level / 10.0) * accent_gain * spec["gain"]
-        scale(out, gain)
-
-    # -- as a graph fragment ------------------------------------------------------------
-
-    def fragment(self, f):
-        """``BridgedTDrumCore`` as nodes: the sine, amp-minus-rise and click of ``which``."""
-        self._fragment = f
-        self._bt = BridgedTGraph(
-            f, f.input(self.gate_in), f.output(self.audio_out), sample_rate=self.sample_rate
-        )
-        self._g = self._bt
-        self._velocity = 100.0 / 127.0
-        f.bind(("level", "accent"), self._graph_params)
-        f.watch(self.vel_in, self._graph_velocity)
-        f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_reset(self):
-        self._g.reset(self._fragment)
+        scale(out, self._gain(v, self._spec()["gain"]))
 
     def _graph_params(self):
-        v = max(0.0, min(1.0, self._velocity))
-        a = self.accent / 10.0
-        accent_gain = (1.0 - a) + a * (v**1.85)
-        spec = DRUM_SPECS.get(self.which, DRUM_SPECS["bd"])
+        v = self._gvel()
+        spec = self._spec()
         self._bt.apply(
             frequency=spec["freq"],
             decay_sec=spec["decay"],
@@ -174,6 +121,6 @@ class Rhythm78Drum(GraphDrum):
             bend_time_sec=spec["bend_time"],
             click_level=spec["click"],
             click_tone_hz=spec["click_tone"],
-            gain=(self.level / 10.0) * accent_gain * spec["gain"],
+            gain=self._gain(v, spec["gain"]),
             velocity=v,
         )

@@ -14,6 +14,15 @@ import math
 from ..core.graph import UNIT
 from ..core.jack import SignalType
 from ..core.module import Module
+from ..core.signal import (
+    DEFAULT_BLOCK_SIZE,
+    DEFAULT_SAMPLE_RATE,
+    clear_buffer,
+    create_buffer,
+    mul,
+    scale,
+)
+from ..dsp.drums import MetallicBankCore, OneShotEnvelopeCore
 
 #: The rack's ``exp(-4.60517 / (sr * t))`` fall time; DECAY takes seconds to -40 dB.
 LN_100 = 4.60517
@@ -23,7 +32,18 @@ RIDE_TIMES = (2.2, 2.5, 0.08)
 
 
 class GraphDrum(Module):
-    """A drum module with a velocity control in its graph fragment."""
+    """Shared rack and graph plumbing for single-core and custom drum modules."""
+
+    HP = 6
+    PARAMS = (("level", 7.0), ("accent", 5.0))
+    GAIN = None
+    CORE_CLS = None
+    REINIT_CORE = False
+    GRAPH_CLS = None
+    GRAPH_ATTR = None
+    GRAPH_SR = False
+    GRAPH_KW = ()
+    PRIME = False
 
     def _build_drum_jacks(self):
         self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
@@ -31,9 +51,286 @@ class GraphDrum(Module):
         self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
         self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
 
+    def _add_io(self):
+        self._build_drum_jacks()
+        for item in self.PARAMS:
+            name, default = item[0], item[1]
+            if isinstance(default, bool):
+                self.add_param(name, default=default)
+            else:
+                lo = item[2] if len(item) > 2 else 0.0
+                hi = item[3] if len(item) > 3 else 10.0
+                self.add_param(name, default=default, min_val=lo, max_val=hi)
+            setattr(self, name, default)
+
+    def _build(self):
+        self._add_io()
+        if self.CORE_CLS is not None:
+            self.core = self.CORE_CLS(self.sample_rate, self.block_size)
+        self._init_core()
+
+    def _init_core(self):
+        pass
+
+    def on_param(self, name, value):
+        setattr(self, name, value)
+
+    def set_block_size(self, block_size):
+        super().set_block_size(block_size)
+        self.core.set_block_size(block_size)
+        if self.REINIT_CORE:
+            self._init_core()
+
+    def reset(self):
+        super().reset()
+        self.core.reset()
+        if self.REINIT_CORE == "all":
+            self._init_core()
+
+    def _vel(self):
+        vel = self.vel_in.get_buffer()
+        if vel is None:
+            return 100.0 / 127.0
+        v = float(vel[0])
+        return 0.0 if v < 0.0 else (1.0 if v > 1.0 else v)
+
+    def _gain(self, v, k=None):
+        a = self.accent / 10.0
+        g = (self.level / 10.0) * ((1.0 - a) + a * (v**1.85))
+        if k is None:
+            k = self.GAIN
+        return g if k is None else g * k
+
+    def _render(self, gate, v, ag):
+        out = self.audio_out.buffer
+        self.core.render(gate, out, velocity=v)
+        g = (self.level / 10.0) * ag
+        scale(out, g if self.GAIN is None else g * self.GAIN)
+
+    def process(self, block_size):
+        gate = self.gate_in.get_buffer()
+        vel = self.vel_in.get_buffer()
+        if vel is None:
+            v = 100.0 / 127.0
+        else:
+            v = float(vel[0])
+            v = 0.0 if v < 0.0 else (1.0 if v > 1.0 else v)
+        out = self.audio_out.buffer
+        self.core.render(gate, out, velocity=v)
+        a = self.accent / 10.0
+        g = (self.level / 10.0) * ((1.0 - a) + a * (v**1.85))
+        scale(out, g if self.GAIN is None else g * self.GAIN)
+
+    def _make_graph(self, f, gate, out):
+        kw = dict(self.GRAPH_KW)
+        if self.GRAPH_SR:
+            kw["sample_rate"] = self.sample_rate
+        return self.GRAPH_CLS(f, gate, out, **kw)
+
+    def _init_graph(self, f, g):
+        pass
+
+    def _watch_graph(self, f):
+        pass
+
+    def _bind_graph(self, f):
+        self._fragment = f
+        self._velocity = 100.0 / 127.0
+        self._init_graph(f, getattr(self, "_g", None))
+        f.bind(tuple(p[0] for p in self.PARAMS), self._graph_params)
+        f.watch(self.vel_in, self._graph_velocity)
+        self._watch_graph(f)
+        if self.PRIME:
+            f.prime(self._graph_prime)
+        f.on_reset(self._graph_reset)
+        self._graph_params()
+
+    def fragment(self, f):
+        self._fragment = f
+        g = self._make_graph(f, f.input(self.gate_in), f.output(self.audio_out))
+        self._g = g
+        if self.GRAPH_ATTR is not None:
+            setattr(self, self.GRAPH_ATTR, g)
+        self._bind_graph(f)
+
+    def _graph_prime(self, run):
+        self._g.prime_frequency(self.block_size)
+        run(self._fragment.bits, (self._g.n_osc,))
+        self._graph_params()
+
     def _graph_velocity(self, value):
         self._velocity = value
         self._graph_params()
+
+    def _graph_reset(self):
+        self._g.reset(self._fragment)
+
+    def _gvel(self):
+        v = self._velocity
+        return 0.0 if v < 0.0 else (1.0 if v > 1.0 else v)
+
+    def _graph_params(self):
+        v = self._velocity
+        v = 0.0 if v < 0.0 else (1.0 if v > 1.0 else v)
+        a = self.accent / 10.0
+        g = (self.level / 10.0) * ((1.0 - a) + a * (v**1.85))
+        self._g.apply(
+            gain=g if self.GAIN is None else g * self.GAIN,
+            velocity=v,
+        )
+
+
+class SpecDrumVoice(GraphDrum):
+    """A ``GraphDrum`` selected among multiple voicings by ``which``."""
+
+    DEFAULT_WHICH = "low"
+    SPECS = None
+
+    def __init__(
+        self, name, which="low", sample_rate=DEFAULT_SAMPLE_RATE, block_size=DEFAULT_BLOCK_SIZE
+    ):
+        self.which = which
+        super().__init__(name, sample_rate=sample_rate, block_size=block_size)
+
+    def _spec(self):
+        return self.SPECS.get(
+            getattr(self, "which", self.DEFAULT_WHICH), self.SPECS[self.DEFAULT_WHICH]
+        )
+
+
+class HatVoice(GraphDrum):
+    """Shared ``MetallicBankCore`` + ``OneShotEnvelopeCore`` hi-hat voice."""
+
+    GRAPH_ATTR = "_bank"
+    GRAPH_KW = (("kind", "hats"),)
+    HAT_FILTERS = None
+    DECAY_INIT = None
+    FIXED_DECAY = None
+
+    def _apply_hat_filters(self):
+        if self.HAT_FILTERS is not None:
+            self.core.hat_bp.set(self.HAT_FILTERS[0])
+            self.core.hat_hp.set(self.HAT_FILTERS[1])
+
+    def _build(self):
+        self._add_io()
+        sr, bs = self.sample_rate, self.block_size
+        self.core = MetallicBankCore(sr, bs)
+        self._apply_hat_filters()
+        self.env = OneShotEnvelopeCore(sr, bs)
+        if self.DECAY_INIT is not None:
+            self.env.set_times(0.001, self.DECAY_INIT)
+        self._env_buf = create_buffer(bs)
+
+    def set_block_size(self, block_size):
+        super(GraphDrum, self).set_block_size(block_size)
+        self.core.set_block_size(block_size)
+        self._apply_hat_filters()
+        self.env.set_block_size(block_size)
+        self._env_buf = create_buffer(block_size)
+
+    def reset(self):
+        super(GraphDrum, self).reset()
+        self.core.reset()
+        self.env.reset()
+
+    def _decay_sec(self):
+        return self.FIXED_DECAY
+
+    def process(self, block_size):
+        gate = self.gate_in.get_buffer()
+        v = self._vel()
+        if self.FIXED_DECAY is None:
+            self.env.set_times(0.001, self._decay_sec())
+        rising = -1
+        if gate is not None:
+            rising, _ = self.env.edges.scan(gate)
+        if rising >= 0:
+            self.env.trigger(v)
+        out = self.audio_out.buffer
+        if not self.env.ringing and rising < 0:
+            clear_buffer(out)
+            return
+        self.core.render_hats(out)
+        self.env.render(gate if rising >= 0 else None, self._env_buf)
+        mul(out, self._env_buf)
+        scale(out, self._gain(v))
+
+    def _make_graph(self, f, gate, out):
+        return MetallicBankGraph(f, gate, out, kind="hats")
+
+    def _init_graph(self, f, g):
+        if self.HAT_FILTERS is not None:
+            import audiograph as ag
+
+            f.set(g.n_filts[0], ag.BIQUAD_FREQUENCY, self.HAT_FILTERS[0])
+            f.set(g.n_filts[1], ag.BIQUAD_FREQUENCY, self.HAT_FILTERS[1])
+
+    def _graph_params(self):
+        v = self._gvel()
+        self._bank.apply(
+            decay_sec=self._decay_sec(),
+            gain_low=self._gain(v),
+            velocity=v,
+        )
+
+
+def _add_dual_bt(mod, f, gate, hp_hz=None, g2=1.0):
+    """Wire two ``BridgedTGraph`` tones into a sum buffer (and optional HPF to ``audio_out``)."""
+    import audiograph as ag
+    import audiotone
+
+    b1, b2, b_sum = f.buffer(), f.buffer(), f.buffer()
+    sr = mod.sample_rate
+    mod._bt1 = BridgedTGraph(f, gate, b1, sample_rate=sr)
+    mod._bt2 = BridgedTGraph(f, gate, b2, sample_rate=sr)
+    n_sum = f.add(ag.MIX, (b1, b2), b_sum)
+    f.set(n_sum, 0, 1.0)
+    f.set(n_sum, 1, g2)
+    mod._n_sum = mod._n_tones = n_sum
+    if hp_hz is not None:
+        mod._n_hp = _biquad(
+            f, ag, audiotone, b_sum, f.output(mod.audio_out), audiotone.HIGH_PASS, hp_hz, 1.0
+        )
+    return b_sum
+
+
+def _add_noise_snap(
+    mod, f, gate, b_body, out, hz, q=1.0, decay_sec=None, band_pass=False, noise_first=False
+):
+    """Wire an open-velocity filtered white-noise snap summed with ``b_body`` into ``out``."""
+    import audiograph as ag
+    import audiotone
+
+    mode = audiotone.BAND_PASS if band_pass else audiotone.HIGH_PASS
+    mod._ag = ag
+    b_vel, b_env = f.buffer(), f.buffer()
+    b_white, b_filt, b_noise = f.buffer(), f.buffer(), f.buffer()
+    if noise_first:
+        mod._n_white = f.add(ag.NOISE, (), b_white)
+        f.set(mod._n_white, 0, 0.5 * UNIT)
+        mod._n_filt = _biquad(f, ag, audiotone, b_white, b_filt, mode, hz, q)
+    mod._n_noise_vel = f.add(ag.CONST, (), b_vel)
+    f.set(mod._n_noise_vel, 0, UNIT)
+    mod._n_noise_env = f.add(ag.DECAY, (gate, b_vel), b_env)
+    if decay_sec is not None:
+        f.set(mod._n_noise_env, ag.DECAY_DECAY, decay_sec)
+        f.set(mod._n_noise_env, ag.DECAY_RESTRIKE, decay_sec)
+    if not noise_first:
+        mod._n_white = f.add(ag.NOISE, (), b_white)
+        f.set(mod._n_white, 0, 0.5 * UNIT)
+        mod._n_filt = _biquad(f, ag, audiotone, b_white, b_filt, mode, hz, q)
+    mod._n_noise_vca = f.add(ag.VCA, (b_filt, b_env, None), b_noise)
+    f.set(mod._n_noise_vca, ag.VCA_SELECT, 0.0)
+    mod._n_mix = f.add(ag.MIX, (b_body, b_noise), out)
+    f.set(mod._n_mix, 0, 1.0)
+    f.set(mod._n_mix, 1, 1.0)
+
+
+def _reset_noise_snap(mod):
+    f = mod._fragment
+    for node in (mod._n_noise_env, mod._n_white, mod._n_filt, mod._n_noise_vca):
+        f.reset(node)
 
 
 def relative_decay(seconds, master):
