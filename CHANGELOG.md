@@ -2,6 +2,18 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.6rc5 (2026-12-14)
+
+- instruments: run on audiodsp's five new modules (#206)
+- Pianos: share the electric and reed output stage (#205)
+- Drum machines: share the voice jack declarations (#204)
+- Drum machines: share graph velocity callbacks (#203)
+- Synth voices: share the stereo DC output stage (#202)
+- Synth voices: share seed and time-slider helpers (#201)
+- Presets: share patch table construction across 26 voices (#200)
+- DSP: load rack cores when a voice needs them (#199)
+- MicroPython: measure the compiled instrument package (#198)
+
 ## v0.5.6rc4 (2026-12-11)
 
 - panel_view: the instrument panel is applibs.ui.controls.instrument_panel now (#196)
