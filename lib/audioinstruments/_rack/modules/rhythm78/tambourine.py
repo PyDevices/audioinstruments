@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Tambourine voice module for Rhythm78, inspired by the Roland CR-78."""
 
-from ...core.jack import SignalType
 from ...core.signal import scale
 from ...dsp.drums import JingleCore
 from .._drums_graph import BurstNoiseGraph, GraphDrum
@@ -17,10 +16,7 @@ class Rhythm78Tambourine(GraphDrum):
     HP = 6
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         self.core = JingleCore(sr, bs)

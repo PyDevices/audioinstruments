@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Conga module for Rhythm808, inspired by the TR-808 low, mid, and high congas."""
 
-from ...core.jack import SignalType
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import BridgedTDrumCore
 from .._drums_graph import BridgedTGraph, GraphDrum
@@ -37,10 +36,7 @@ class Rhythm808Conga(GraphDrum):
         self.core.frequency = lo + t * (hi - lo)
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         spec = CONGA_SPECS.get(getattr(self, "which", "low"), CONGA_SPECS["low"])

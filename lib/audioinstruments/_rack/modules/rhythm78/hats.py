@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Hi-hat and cymbal voice modules for Rhythm78, inspired by the Roland CR-78."""
 
-from ...core.jack import SignalType
 from ...core.signal import scale
 from ...dsp.blocks import EdgeDetector
 from ...dsp.drums import NoiseHatCore
@@ -18,10 +17,7 @@ class Rhythm78HiHat(GraphDrum):
     HP = 6
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         self.edges = EdgeDetector(bs)
@@ -143,10 +139,7 @@ class Rhythm78Cymbal(GraphDrum):
     HP = 6
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         self.core = NoiseHatCore(sr, bs)

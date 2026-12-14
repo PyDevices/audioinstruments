@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Hi-hat modules for Rhythm909, inspired by the TR-909 closed and open hi-hats."""
 
-from ...core.jack import SignalType
 from ...core.signal import (
     clear_buffer,
     create_buffer,
@@ -20,10 +19,7 @@ class Rhythm909ClosedHat(GraphDrum):
     HP = 6
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         self.core = MetallicBankCore(sr, bs)
@@ -151,10 +147,7 @@ class Rhythm909OpenHat(GraphDrum):
     HP = 6
 
     def _build(self):
-        self.gate_in = self.add_input("gate_in", "Gate In", SignalType.GATE)
-        self.vel_in = self.add_input("vel_in", "Velocity In", SignalType.CV)
-        self.pitch_in = self.add_input("pitch_in", "Pitch In", SignalType.CV)
-        self.audio_out = self.add_output("audio_out", "Audio Out", SignalType.AUDIO)
+        self._build_drum_jacks()
 
         sr, bs = self.sample_rate, self.block_size
         self.core = MetallicBankCore(sr, bs)
