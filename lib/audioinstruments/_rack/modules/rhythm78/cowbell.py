@@ -6,7 +6,6 @@
 import math
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import (
     add,
     clear_buffer,
@@ -17,10 +16,10 @@ from ...core.signal import (
 from ...dsp.biquad import BiquadFilter
 from ...dsp.blocks import EdgeDetector, Ramp, exp_segment
 from ...dsp.oscillator import OscillatorCore
-from .._drums_graph import Cowbell78Graph
+from .._drums_graph import Cowbell78Graph, GraphDrum
 
 
-class Rhythm78Cowbell(Module):
+class Rhythm78Cowbell(GraphDrum):
     """Dual-tone resonant cowbell circuit near 520 and 780 Hz."""
 
     NAME = "Rhythm78Cowbell"
@@ -153,10 +152,6 @@ class Rhythm78Cowbell(Module):
         f.bind(("level", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

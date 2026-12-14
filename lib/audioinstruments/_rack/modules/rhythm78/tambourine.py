@@ -4,13 +4,12 @@
 """Tambourine voice module for Rhythm78, inspired by the Roland CR-78."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import scale
 from ...dsp.drums import JingleCore
-from .._drums_graph import BurstNoiseGraph
+from .._drums_graph import BurstNoiseGraph, GraphDrum
 
 
-class Rhythm78Tambourine(Module):
+class Rhythm78Tambourine(GraphDrum):
     """Tambourine jingle circuit: ringing narrow band-passed noise shaken by burst spikes."""
 
     NAME = "Rhythm78Tambourine"
@@ -82,10 +81,6 @@ class Rhythm78Tambourine(Module):
         f.bind(("level", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

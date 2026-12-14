@@ -12,12 +12,21 @@ block path.
 import math
 
 from ..core.graph import UNIT
+from ..core.module import Module
 
 #: The rack's ``exp(-4.60517 / (sr * t))`` fall time; DECAY takes seconds to -40 dB.
 LN_100 = 4.60517
 #: The 909 crash's and ride's (low band, high band, noise or bell) fall times in seconds.
 CRASH_TIMES = (1.8, 2.0, 1.6)
 RIDE_TIMES = (2.2, 2.5, 0.08)
+
+
+class GraphDrum(Module):
+    """A drum module with a velocity control in its graph fragment."""
+
+    def _graph_velocity(self, value):
+        self._velocity = value
+        self._graph_params()
 
 
 def relative_decay(seconds, master):

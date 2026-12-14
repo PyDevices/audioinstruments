@@ -4,7 +4,6 @@
 """Cymbal module for Rhythm808, inspired by the TR-808 cymbal."""
 
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import (
     add,
     clear_buffer,
@@ -14,10 +13,10 @@ from ...core.signal import (
     scale,
 )
 from ...dsp.drums import MetallicBankCore, OneShotEnvelopeCore
-from .._drums_graph import MetallicBankGraph
+from .._drums_graph import GraphDrum, MetallicBankGraph
 
 
-class Rhythm808Cymbal(Module):
+class Rhythm808Cymbal(GraphDrum):
     NAME = "Rhythm808Cymbal"
     DISPLAY_NAME = "Rhythm808 Cymbal"
     HP = 8
@@ -120,10 +119,6 @@ class Rhythm808Cymbal(Module):
         f.bind(("level", "tone", "decay", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)
         f.on_reset(self._graph_reset)
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):

@@ -5,7 +5,6 @@
 
 from ...core.graph import UNIT
 from ...core.jack import SignalType
-from ...core.module import Module
 from ...core.signal import (
     add_scaled,
     clear_buffer,
@@ -18,10 +17,10 @@ from ...dsp.biquad import BiquadFilter
 from ...dsp.blocks import EdgeDetector
 from ...dsp.drums import OneShotEnvelopeCore, SweptOscillatorDrumCore
 from ...dsp.noise import NoiseGenerator
-from .._drums_graph import SweptOscGraph
+from .._drums_graph import GraphDrum, SweptOscGraph
 
 
-class Rhythm909Snare(Module):
+class Rhythm909Snare(GraphDrum):
     NAME = "Rhythm909Snare"
     DISPLAY_NAME = "Rhythm909 Snare Drum"
     HP = 8
@@ -215,10 +214,6 @@ class Rhythm909Snare(Module):
         self._so1.prime_frequency(self.block_size)
         self._so2.prime_frequency(self.block_size)
         run(self._fragment.bits, (self._so1.n_osc, self._so2.n_osc))
-        self._graph_params()
-
-    def _graph_velocity(self, value):
-        self._velocity = value
         self._graph_params()
 
     def _graph_reset(self):
