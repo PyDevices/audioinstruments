@@ -17,6 +17,7 @@ ladder filter and a static high-pass filter, ADSR and AR envelopes, and portamen
 """
 
 from ..adapter import VoicePatch
+from . import _patches
 
 #: Controls on a 0..10 slider; the voice and LFO take them as 0..1.
 SLIDERS = (
@@ -363,10 +364,7 @@ class DuoSynth(VoicePatch):
         8: "UNIPOLAR",
         9: "UNIPOLAR",
     }
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.lfo = None

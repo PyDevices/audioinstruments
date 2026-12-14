@@ -18,6 +18,7 @@ shaped by a single paraphonic AR envelope, a monophonic bass on the bottom
 
 from ..adapter import VoicePatch
 from ..dsp.ensemble import LATENCY_FRAMES
+from . import _patches
 
 #: Voice count matching the 49-key keyboard of the original instrument.
 VOICES = 49
@@ -232,10 +233,7 @@ class StringEnsemble(VoicePatch):
         4: "BIPOLAR",
         5: "UNIPOLAR",
     }
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.envelope = None

@@ -19,6 +19,7 @@ all voices together.
 """
 
 from ..adapter import VoicePatch
+from . import _patches
 
 VOICES = 49
 LATENCY_SAMPLES = 256  # the tone table plays through a ChunkedBridge
@@ -169,10 +170,7 @@ class ComboOrgan(VoicePatch):
     BUSES = BUSES
     MACRO_LABELS = MACROS
     MACRO_MODES = {i: ("TOGGLE" if m == "vibrato" else "UNIPOLAR") for i, m in enumerate(MACROS)}
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.vibrato = None

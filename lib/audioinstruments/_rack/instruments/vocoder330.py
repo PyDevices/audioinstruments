@@ -34,6 +34,7 @@ from ..adapter import VoicePatch
 from ..dsp.ensemble import LATENCY_FRAMES, VIB_CENTRE_MS
 from ..modules.vocoder330.keys import PITCH_MODES, pitch_set_semitones
 from ..modules.vocoder330.mic import MIC_SOURCES
+from . import _patches
 
 #: Voices a fresh instrument has, and the most ``create(voices=...)`` can ask for: one a key.
 VOICES = 12
@@ -351,10 +352,7 @@ class Vocoder330(VoicePatch):
         8: "UNIPOLAR",
         9: "UNIPOLAR",
     }
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.midi = None

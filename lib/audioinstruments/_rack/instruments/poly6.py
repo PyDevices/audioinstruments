@@ -29,6 +29,7 @@ ESP32-P4; the graph has no such delay, and ``engine="rack"`` asks for the rack.
 from ..adapter import VoicePatch
 from ..core.poly import HELD, SUSTAINED
 from ..dsp.chorus import LATENCY_FRAMES
+from . import _patches
 
 #: Controls on a 0..10 slider; the voice, LFO and output take them as 0..1.
 SLIDERS = (
@@ -368,10 +369,7 @@ class Poly6(VoicePatch):
         8: "UNIPOLAR",
         9: "UNIPOLAR",
     }
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.lfo = None

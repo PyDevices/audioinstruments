@@ -22,6 +22,7 @@ Velocity controls accent across the kit, with hard closed hat strikes opening sl
 """
 
 from ..adapter import VoicePatch
+from . import _patches
 
 #: All voice circuits and panel controls on a 0..10 scale.
 SETTINGS = {
@@ -163,10 +164,7 @@ class Rhythm78(VoicePatch):
     CHOKE = CHOKE
     MACRO_LABELS = MACROS
     MACRO_MODES = {i: "UNIPOLAR" for i in range(len(MACROS))}
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.output = None

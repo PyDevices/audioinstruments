@@ -24,6 +24,7 @@ the voices in ``build_shared``. Latency is 0.
 import math
 
 from ..adapter import VoicePatch
+from . import _patches
 
 #: The ten macros, in order.
 MACROS = (
@@ -376,10 +377,7 @@ class PolyA6(VoicePatch):
         8: "UNIPOLAR",
         9: "UNIPOLAR",
     }
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.noise = None

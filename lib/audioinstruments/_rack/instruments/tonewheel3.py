@@ -23,6 +23,7 @@ The voice's tone and the vibrato each run 256 frames late (two
 
 from ..adapter import VoicePatch
 from ..dsp.organ import DrawbarToneCore, ScannerVibratoCore
+from . import _patches
 
 VOICES = 16
 LATENCY_SAMPLES = DrawbarToneCore.LATENCY_FRAMES + ScannerVibratoCore.LATENCY_FRAMES
@@ -272,10 +273,7 @@ class Tonewheel3(VoicePatch):
         7: "UNIPOLAR",
         8: "UNIPOLAR",
     }
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.percussion = None

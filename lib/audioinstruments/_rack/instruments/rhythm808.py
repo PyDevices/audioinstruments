@@ -24,6 +24,7 @@ prevent hard clipping on the shared output stage.
 """
 
 from ..adapter import VoicePatch
+from . import _patches
 
 #: All sixteen voice circuits and their panel controls on a 0..10 scale.
 SETTINGS = {
@@ -205,10 +206,7 @@ class Rhythm808(VoicePatch):
     CHOKE = CHOKE
     MACRO_LABELS = MACROS
     MACRO_MODES = {i: "UNIPOLAR" for i in range(len(MACROS))}
-    PATCHES = {
-        i: (PRESETS[i][0], tuple(_macro_value(m, settings(i)) for m in MACROS))
-        for i in range(len(PRESETS))
-    }
+    PATCHES = _patches(PRESETS, MACROS, settings, _macro_value)
 
     def __init__(self):
         self.output = None
