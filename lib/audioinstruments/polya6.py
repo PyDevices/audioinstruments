@@ -7,7 +7,7 @@
 NAME = "polya6"
 DISPLAY_NAME = "PolyA6"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6rc4"
+VERSION = "0.5.6rc5"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (

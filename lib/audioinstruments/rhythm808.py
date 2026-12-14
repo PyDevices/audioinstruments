@@ -7,7 +7,7 @@
 NAME = "rhythm808"
 DISPLAY_NAME = "Rhythm808"
 CATEGORIES = ("Drum",)
-VERSION = "0.5.6rc4"
+VERSION = "0.5.6rc5"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
