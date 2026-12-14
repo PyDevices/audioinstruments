@@ -148,12 +148,12 @@ def test_assign_modes():
 
 
 def test_cores_are_nodes():
-    from audioinstruments._rack.dsp.ladder import LadderCore, audioladder
+    from audioinstruments._rack.dsp.ladder import LadderCore, audiotone
     from audioinstruments._rack.dsp.oscillator import OscillatorCore
 
     assert OscillatorCore.__name__ == "NodeOscillatorCore"
     assert LadderCore.__name__ == "NodeLadderCore"
-    assert hasattr(audioladder.Ladder, "modulate")
+    assert hasattr(audiotone.Ladder, "modulate")
     inst = adapter.create(48000, voice="polya6", voices=1)
     v = inst.voice_pool.modules("voice")[0]
     assert type(v.osc1) is OscillatorCore and type(v.osc2) is OscillatorCore

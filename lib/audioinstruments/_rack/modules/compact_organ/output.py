@@ -12,7 +12,7 @@ of blocks that have gone silent has no graph form and needs none, as every
 filter settles to zero.
 """
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
@@ -109,10 +109,10 @@ class CompactOrganOutput(Module):
 
     def _build_filters(self, n, sr):
         def tab(mode, hz, q, stages=1):
-            # audiobiquad's nodes settle to zero when the input stops; a
+            # `audiotone.Biquad` sections settle to zero when the input stops; a
             # synthio biquad in audiofilters can hold a few dozen counts of DC
             nodes = [
-                audiobiquad.Biquad(
+                audiotone.Biquad(
                     mode=mode,
                     frequency=hz,
                     Q=q,
@@ -124,7 +124,7 @@ class CompactOrganOutput(Module):
             ]
             return NodeBridge(n, sr).chain(*nodes)
 
-        lp, bp, hp = audiobiquad.LOW_PASS, audiobiquad.BAND_PASS, audiobiquad.HIGH_PASS
+        lp, bp, hp = audiotone.LOW_PASS, audiotone.BAND_PASS, audiotone.HIGH_PASS
         # Flute tabs: steep 4-pole low-pass filters
         self.flute_16_flt = tab(lp, 450.0, 0.7071, 2)
         self.flute_8_flt = tab(lp, 800.0, 0.7071, 2)
@@ -141,8 +141,8 @@ class CompactOrganOutput(Module):
 
         # Multi-Tone booster: high-shelf filter
         self._booster_gain = -1.0
-        self._booster_node = audiobiquad.Biquad(
-            mode=audiobiquad.HIGH_SHELF,
+        self._booster_node = audiotone.Biquad(
+            mode=audiotone.HIGH_SHELF,
             frequency=BOOSTER_HZ,
             gain_db=0.0,
             sample_rate=sr,
@@ -282,13 +282,13 @@ class CompactOrganOutput(Module):
 
     #: Each tab's filter, as ``(input, mode, hz, Q, stages)``; ``_build_filters`` has the rack's.
     GRAPH_TABS = (
-        ("flute_16", "b16", audiobiquad.LOW_PASS, 450.0, 0.7071, 2),
-        ("flute_8", "b8", audiobiquad.LOW_PASS, 800.0, 0.7071, 2),
-        ("oboe_8", "b8", audiobiquad.BAND_PASS, 1200.0, 2.8, 1),
-        ("trumpet_8", "b8", audiobiquad.BAND_PASS, 1600.0, 1.1, 1),
-        ("strings_8", "b8", audiobiquad.HIGH_PASS, 3000.0, 2.5, 1),
-        ("flute_4", "b4", audiobiquad.LOW_PASS, 1500.0, 0.7071, 2),
-        ("strings_4", "b4", audiobiquad.HIGH_PASS, 3200.0, 2.5, 1),
+        ("flute_16", "b16", audiotone.LOW_PASS, 450.0, 0.7071, 2),
+        ("flute_8", "b8", audiotone.LOW_PASS, 800.0, 0.7071, 2),
+        ("oboe_8", "b8", audiotone.BAND_PASS, 1200.0, 2.8, 1),
+        ("trumpet_8", "b8", audiotone.BAND_PASS, 1600.0, 1.1, 1),
+        ("strings_8", "b8", audiotone.HIGH_PASS, 3000.0, 2.5, 1),
+        ("flute_4", "b4", audiotone.LOW_PASS, 1500.0, 0.7071, 2),
+        ("strings_4", "b4", audiotone.HIGH_PASS, 3200.0, 2.5, 1),
     )
 
     def fragment(self, f):
@@ -323,15 +323,15 @@ class CompactOrganOutput(Module):
             self._g_tabs.append(name)
         b_treble = f.buffer()
         self._n_treble = f.add(ag.MIX, tuple(tabs), b_treble)
-        self._n_boost, b_boost = biquad(b_treble, audiobiquad.HIGH_SHELF, BOOSTER_HZ, 0.7071)
+        self._n_boost, b_boost = biquad(b_treble, audiotone.HIGH_SHELF, BOOSTER_HZ, 0.7071)
         bass = (f.input(self.bass_16_in), f.input(self.bass_8_in))
         b_sum = f.buffer()
         self._n_bass = f.add(ag.MIX, bass, b_sum)
-        _, b_bass = biquad(b_sum, audiobiquad.LOW_PASS, 200.0, 0.7071)
-        _, b_bass = biquad(b_bass, audiobiquad.LOW_PASS, 200.0, 0.7071)
+        _, b_bass = biquad(b_sum, audiotone.LOW_PASS, 200.0, 0.7071)
+        _, b_bass = biquad(b_bass, audiotone.LOW_PASS, 200.0, 0.7071)
         b_sum = f.buffer()
         self._n_sum = f.add(ag.MIX, (b_boost, b_bass), b_sum)
-        _, b_low = biquad(b_sum, audiobiquad.LOW_PASS, SWELL_BASS_HZ, 0.7071)
+        _, b_low = biquad(b_sum, audiotone.LOW_PASS, SWELL_BASS_HZ, 0.7071)
         b_left = f.output(self.left_out)
         self._n_left = f.add(ag.MIX, (b_sum, b_low), b_left)
         self._n_right = f.add(ag.MIX, (b_left,), f.output(self.right_out))

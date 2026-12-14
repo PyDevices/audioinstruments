@@ -27,7 +27,7 @@ which is where an impulse first arrives.
 
 import math
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
@@ -203,7 +203,7 @@ class Vocoder330Output(Module):
         self.ensemble = ensemble_core(sr, n)
         self._dc_bridges = []
         for _ in range(2):
-            node = audiobiquad.AllPass(
+            node = audiotone.AllPass(
                 stages=1,
                 frequency=DC_HZ,
                 feedback=0.0,
@@ -392,7 +392,7 @@ class Vocoder330Output(Module):
 
         # strings
         self._n_tone, w = node(ag.BIQUAD, (strings,))
-        f.set(self._n_tone, ag.BIQUAD_MODE, audiobiquad.LOW_PASS)
+        f.set(self._n_tone, ag.BIQUAD_MODE, audiotone.LOW_PASS)
         f.set(self._n_tone, ag.BIQUAD_Q, TONE_Q)
         self._n_strings, w = node(ag.MIX, (w,))
         centre_ms = VIB_CENTRE_MS
@@ -409,7 +409,7 @@ class Vocoder330Output(Module):
         for hz, feed in zip(CHOIR_FILTERS_HZ, CHOIR_FEEDS):
             src = {"a": a, "b": b, "c": c, "ab": ab, "abc": abc}[feed]
             nd, wire = node(ag.BIQUAD, (src,), group=self._g_choir)
-            f.set(nd, ag.BIQUAD_MODE, audiobiquad.BAND_PASS)
+            f.set(nd, ag.BIQUAD_MODE, audiotone.BAND_PASS)
             f.set(nd, ag.BIQUAD_FREQUENCY, hz)
             f.set(nd, ag.BIQUAD_Q, CHOIR_Q)
             bands.append(wire)

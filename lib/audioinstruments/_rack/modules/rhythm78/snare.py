@@ -119,8 +119,8 @@ class Rhythm78Snare(GraphDrum):
         amp step is ``0.20``. The noise envelope first scans the gate inside its
         own ``render``, which forces 1.0, so its DECAY velocity is open.
         """
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self._ag = ag
         self._fragment = f
@@ -136,7 +136,7 @@ class Rhythm78Snare(GraphDrum):
         self._n_white = f.add(ag.NOISE, (), b_white)
         f.set(self._n_white, 0, 0.5 * UNIT)
         self._n_filt = f.add(ag.BIQUAD, (b_white,), b_filt)
-        f.set(self._n_filt, ag.BIQUAD_MODE, audiobiquad.BAND_PASS)
+        f.set(self._n_filt, ag.BIQUAD_MODE, audiotone.BAND_PASS)
         f.set(self._n_filt, ag.BIQUAD_FREQUENCY, 2000.0)
         f.set(self._n_filt, ag.BIQUAD_Q, 1.5)
         self._n_noise_vca = f.add(ag.VCA, (b_filt, b_env, None), b_noise)

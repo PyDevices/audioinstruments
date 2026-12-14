@@ -27,7 +27,7 @@ What matches to a few counts, and what is checked how:
   keys whose pitch is a whole number of counts (30, 45, 60 and so on, every
   fifteenth semitone).
 * CPython's numpy truncates the float it writes to the wire where the board's
-  ``audiomath.cast_into`` rounds half away from zero, as the graph does, so these
+  ``audioutility.cast_into`` rounds half away from zero, as the graph does, so these
   tests give the rack the board's rounding. A rack that truncates is a fraction
   of a count low on every pitch, and the FM patches turn that into a phase drift.
 * The wheel's LFO matches within two counts, then the graph LFO's 0.06% drift of

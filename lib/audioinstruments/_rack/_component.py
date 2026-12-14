@@ -5,7 +5,7 @@
 
 ``audioinstruments._rack.adapter.Instrument`` answers the contract for a patch of modules.
 The sampler instruments (``soundfont``, ``soundfont_drums``) play through an
-``audiosampler.Sampler`` and have no rack, so they answer it through this
+``audiovoices.Sampler`` and have no rack, so they answer it through this
 class: ``note_on()``, ``note_off()``, macros, ``program_change()``,
 ``voices``, ``output`` and the rest, with the instrument's own work done by
 a ``handle_event`` function.

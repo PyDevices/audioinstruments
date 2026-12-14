@@ -16,7 +16,7 @@ block path. Each writes into a buffer the caller owns and none builds a new
 array: ``a * b`` on two arrays allocates a third, so it stays out of
 process(). Under ulab even ``dst[:] = src`` copies through a temporary; the
 float-to-int16 cast at the audiodsp bridge goes through audiodsp's
-``audiomath.cast_into`` instead, which does not. See docs/how-it-works/allocation.md for
+``audioutility.cast_into`` instead, which does not. See docs/how-it-works/allocation.md for
 what is and is not avoidable on each interpreter.
 """
 
@@ -162,7 +162,7 @@ def crossfade_into(dst, a, b, t, tmp):
 
 try:
     # audiodsp 0.6.9.dev2: the cast in C, straight into dst, on every interpreter.
-    from audiomath import cast_into as _cast_into
+    from audioutility import cast_into as _cast_into
 except ImportError:
     _cast_into = None
 

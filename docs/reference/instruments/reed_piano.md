@@ -31,7 +31,7 @@ values.
   Because the reed tears free at nearly the same point however fast you press
   the key, velocity moves the level by only about 5 dB from 32 to 127, and the
   brightness a little.
-- **The reed** (`StruckBarCore`) rings in an `audiomodal.Bank`: its
+- **The reed** (`StruckBarCore`) rings in an `audiovoices.Bank`: its
   fundamental, two quiet bending modes at 6.2 and 17.5 times it, and a short
   snap at 2.8 times it that follows `pad_stick`. The fundamental rings for
   about 7 s at F1, 5.5 s at middle C and 1 s at F6 (to -60 dB, scaled 0.3 to

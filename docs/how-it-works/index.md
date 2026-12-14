@@ -46,7 +46,7 @@ for _ in range(100):
 section that exists once, and `audioinstruments._rack.adapter` wraps the pool
 as an audio component ([Polyphony](../guides/polyphony.md)). Every instrument
 in the [reference](../reference/instruments.md) is such a pool with its
-presets. A SoundFont bank you supply plays through `audiosampler` instead, with
+presets. A SoundFont bank you supply plays through `audiovoices.Sampler` instead, with
 no rack ([Play a SoundFont](../guides/soundfont.md)), and
 `audioinstruments.panel` wraps any of them for a control panel
 ([Panel](../guides/panel.md)).

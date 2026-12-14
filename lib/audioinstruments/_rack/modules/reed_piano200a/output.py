@@ -7,7 +7,7 @@ Everything after the voices are mixed:
 1. A low cut at 110 Hz (the preamp and the small speakers carry little of a
    bass reed's fundamental) and tilt tone control using preamp shelves
    (low shelf at 200 Hz, high shelf at 3 kHz moved in opposite directions,
-   ±12 dB span) implemented with audiodsp's ``audiobiquad.Biquad`` in a
+   ±12 dB span) implemented with audiodsp's ``audiotone.Biquad`` in a
    ``NodeBridge``.
 2. Small power amplifier drive (``amp_drive``): soft clipping and compression
    from clean at 0 to saturated at 10.
@@ -16,7 +16,7 @@ Everything after the voices are mixed:
    ``amplitude`` mode) pulsing at a fixed 5.5 Hz rate, with zero latency.
 """
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
@@ -62,22 +62,22 @@ class ReedPiano200AOutput(Module):
 
     def _build_preamp(self, n):
         kwargs = biquad_kwargs(n)
-        self.dc_node = audiobiquad.Biquad(
-            mode=audiobiquad.HIGH_PASS,
+        self.dc_node = audiotone.Biquad(
+            mode=audiotone.HIGH_PASS,
             frequency=LOW_CUT_HZ,
             sample_rate=self.sample_rate,
             channel_count=1,
             **kwargs,
         )
-        self.bass_node = audiobiquad.Biquad(
-            mode=audiobiquad.LOW_SHELF,
+        self.bass_node = audiotone.Biquad(
+            mode=audiotone.LOW_SHELF,
             frequency=BASS_HZ,
             sample_rate=self.sample_rate,
             channel_count=1,
             **kwargs,
         )
-        self.treble_node = audiobiquad.Biquad(
-            mode=audiobiquad.HIGH_SHELF,
+        self.treble_node = audiotone.Biquad(
+            mode=audiotone.HIGH_SHELF,
             frequency=TREBLE_HZ,
             sample_rate=self.sample_rate,
             channel_count=1,
@@ -146,8 +146,8 @@ class ReedPiano200AOutput(Module):
     # -- as a graph fragment ------------------------------------------------------------
 
     def fragment(self, f):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self._ag = ag
         self._fragment = f
@@ -169,18 +169,18 @@ class ReedPiano200AOutput(Module):
 
         # 2. Preamp biquads
         self._n_dc = f.add(ag.BIQUAD, (b_mono,), b_dc)
-        f.set(self._n_dc, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS)
+        f.set(self._n_dc, ag.BIQUAD_MODE, audiotone.HIGH_PASS)
         f.set(self._n_dc, ag.BIQUAD_FREQUENCY, LOW_CUT_HZ)
         f.set(self._n_dc, ag.BIQUAD_Q, 0.7071)
         f.set(self._n_dc, ag.BIQUAD_GAIN_DB, 0.0)
 
         self._n_bass = f.add(ag.BIQUAD, (b_dc,), b_bass)
-        f.set(self._n_bass, ag.BIQUAD_MODE, audiobiquad.LOW_SHELF)
+        f.set(self._n_bass, ag.BIQUAD_MODE, audiotone.LOW_SHELF)
         f.set(self._n_bass, ag.BIQUAD_FREQUENCY, BASS_HZ)
         f.set(self._n_bass, ag.BIQUAD_Q, 0.7071)
 
         self._n_treble = f.add(ag.BIQUAD, (b_bass,), b_treble)
-        f.set(self._n_treble, ag.BIQUAD_MODE, audiobiquad.HIGH_SHELF)
+        f.set(self._n_treble, ag.BIQUAD_MODE, audiotone.HIGH_SHELF)
         f.set(self._n_treble, ag.BIQUAD_FREQUENCY, TREBLE_HZ)
         f.set(self._n_treble, ag.BIQUAD_Q, 0.7071)
 

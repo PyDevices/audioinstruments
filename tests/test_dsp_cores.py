@@ -141,7 +141,7 @@ def test_poles_outside_one_to_four_are_refused():
 @pytest.mark.parametrize("model", ["clean", "cem3320"])
 def test_the_node_and_the_python_core_agree_at_two_poles(model):
     if LadderCore is not NodeLadderCore:
-        pytest.skip("no audioladder node")
+        pytest.skip("no audiotone node")
     for poles in (2, 4):
         for freq in (250.0, 1000.0, 2000.0, 4000.0):
             settings = dict(cutoff_hz=1000.0, resonance=0.5, poles=poles)
@@ -228,11 +228,11 @@ def _per_sample_ladder():
     from audioinstruments._rack.dsp.ladder import NodeLadderCore
 
     if LadderCore is not NodeLadderCore:
-        pytest.skip("no audioladder node")
-    import audioladder
+        pytest.skip("no audiotone node")
+    import audiotone
 
-    if not hasattr(audioladder.Ladder, "modulate"):
-        pytest.skip("this audioladder has no cutoff input")
+    if not hasattr(audiotone.Ladder, "modulate"):
+        pytest.skip("this audiotone has no cutoff input")
     return NodeLadderCore
 
 
@@ -299,7 +299,7 @@ def _signal_without_cast_into(monkeypatch):
 
     from audioinstruments._rack.core import signal
 
-    monkeypatch.setitem(sys.modules, "audiomath", None)
+    monkeypatch.setitem(sys.modules, "audioutility", None)
     spec = importlib.util.spec_from_file_location("_signal_fallback", signal.__file__)
     fallback = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fallback)

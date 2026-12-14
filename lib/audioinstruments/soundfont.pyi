@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""A SoundFont 2 bank as an instrument: every melodic preset under one program change, played through `audiosampler`."""
+"""A SoundFont 2 bank as an instrument: every melodic preset under one program change, played through `audiovoices.Sampler`."""
 
 from ._rack.adapter import _Transport
 from ._rack.soundfont import SoundFontInstrument

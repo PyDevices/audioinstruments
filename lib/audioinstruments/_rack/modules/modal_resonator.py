@@ -7,7 +7,7 @@ an inharmonic membrane, struck by a trigger or excited by audio.
 The panel is attributes: ``model`` (0 modal, 1 string, 2 membrane),
 ``base_freq`` (Hz), ``structure``, ``brightness``, ``damping``,
 ``position``, ``volume``; ``strum()`` strikes it from code. The resonators
-run on audiodsp (audiomodal.Bank and audioecho.FeedbackDelay) through a
+run on audiodsp (audiovoices.Bank and audiospace.FeedbackDelay) through a
 256-frame bridge, so the sound trails the strike by 5.3 ms.
 
 The module also compiles to audiograph: a ``MODAL`` node for the bank and the

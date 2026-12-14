@@ -14,12 +14,13 @@ block written before it, so the chain runs in lockstep with the rack.
 Only nodes that accept a ``buffer_size`` can run at the rack's block size: the
 CircuitPython-ported effects (``audiofilters``, ``audiodelays``,
 ``audiofreeverb``, ``audiomixer``), and from audiodsp 0.6.8
-``audioladder.Ladder`` and ``audiooscillator.Oscillator``. synthio and the
-rest of audiodsp's own nodes (``audioshaper``, ``audioverb``, ``audiomodal``,
-``audiomath``) always hand out 256 frames; ``ChunkedBridge`` runs those at
+``audiotone.Ladder`` and ``audiovoices.Oscillator``. synthio and the
+rest of audiodsp's own nodes (`audiotone.Waveshaper`, `audiospace.Tank`,
+`audiovoices.Bank`, `audioutility.Multiply`) always hand out 256 frames.
+`ChunkedBridge` runs those at
 the cost of 256 frames of latency and 256-frame parameter steps.
 
-``OscillatorBridge`` drives ``audiooscillator`` nodes, whose pitch, FM, PWM
+``OscillatorBridge`` drives `audiovoices.Oscillator` nodes, whose pitch, FM, PWM
 and sync are audio inputs: each CV goes into an int16 block of its own that a
 looping RawSample hands to the node, so the node reads it per sample.
 
@@ -44,14 +45,14 @@ from .signal import (
 )
 
 try:
-    import audiobiquad
+    import audiotone
 except ImportError:
-    audiobiquad = None
+    audiotone = None
 
 try:
-    import audiooscillator
+    import audiovoices
 except ImportError:
-    audiooscillator = None
+    audiovoices = None
 
 try:
     import audiopump
@@ -113,21 +114,21 @@ def sized_node(module, name):
 
 
 def biquad_kwargs(block_size):
-    """The keyword that puts a mono audiobiquad node at the rack's block size.
+    """The keyword that puts a mono `audiotone.Biquad` at the rack's block size.
 
-    A NodeBridge feeds its chain one block per pull. An audiobiquad node that
+    A NodeBridge feeds its chain one block per pull. A `audiotone.Biquad` that
     hands out 256 frames a pull takes the same block twice to fill them, and
-    so filters every block twice. Where audiobiquad takes a ``buffer_size``
+    so filters every block twice. Where `audiotone.Biquad` takes a ``buffer_size``
     each block goes through once; where it does not, these are empty.
     """
-    if audiobiquad is not None and sized_node(audiobiquad, "AllPass"):
+    if audiotone is not None and sized_node(audiotone, "AllPass"):
         return {"buffer_size": block_size * 2}
     return {}
 
 
 def oscillator_available():
     """True when audiodsp has an Oscillator that runs at the rack's block size."""
-    return audiooscillator is not None and sized_node(audiooscillator, "Oscillator")
+    return audiovoices is not None and sized_node(audiovoices, "Oscillator")
 
 
 class NodeBridge:
@@ -155,7 +156,7 @@ class NodeBridge:
         """Play the RawSample into the first node and each node into the next.
 
         ``direct`` plays the RawSample straight into the first node, for a
-        node that takes a source reporting DONE on every pull (audioladder
+        node that takes a source reporting DONE on every pull (`audiotone.Ladder`
         does; an audiofilters node loops it), and saves the passthrough.
         """
         prev = self.source
@@ -174,7 +175,7 @@ class NodeBridge:
             elif prev is self.source:
                 # A passthrough Filter sits between the RawSample and the first
                 # node. A looping RawSample reports DONE on every pull and some
-                # of audiodsp's own nodes (audioecho.FeedbackDelay) drop a
+                # of audiodsp's own nodes (audiospace.FeedbackDelay) drop a
                 # source that does; the Filter never reports DONE, loops the
                 # RawSample itself, and keeps the chain in lockstep.
                 self._passthrough = audiofilters.Filter(
@@ -267,7 +268,7 @@ _INPUTS = ("pitch", "fm", "pwm", "sync")
 
 
 class OscillatorBridge:
-    """OscillatorCore's ``render()`` on audiooscillator nodes.
+    """OscillatorCore's ``render()`` on `audiovoices.Oscillator` nodes.
 
     One stereo node gives two waveforms from one phase; a third or fourth
     output adds a second node driven by the same inputs. Asking for a
@@ -316,7 +317,7 @@ class OscillatorBridge:
         kwargs = node_kwargs(self.block_size, self.sample_rate, 2)
         while len(self._nodes) < count:
             self._nodes.append(
-                audiooscillator.Oscillator(
+                audiovoices.Oscillator(
                     level=OSC_LEVEL,
                     pitch_octaves=PITCH_OCTAVES,
                     pwm_depth=PWM_DEPTH,

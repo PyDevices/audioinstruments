@@ -6,7 +6,7 @@
 Everything after the voices are mixed:
 1. Preamp tone: three-band active equalizer (low shelf at 150 Hz, peaking band
    at 1 kHz, high shelf at 4 kHz, ±12 dB span each) implemented with audiodsp's
-   ``audiobiquad.Biquad`` in a ``NodeBridge``, preceded by a high-pass at 15 Hz
+   ``audiotone.Biquad`` in a ``NodeBridge``, preceded by a high-pass at 15 Hz
    that keeps subsonic rumble out of the output.
 2. Master volume, into an output stage that rounds the loudest peaks
    (``tanh``) rather than clipping them.
@@ -14,7 +14,7 @@ Everything after the voices are mixed:
    ``amplitude`` mode) sweeping from 2 Hz to 8 Hz, with zero latency.
 """
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
@@ -66,29 +66,29 @@ class ElectricGrand70Output(Module):
 
     def _build_preamp(self, n):
         kwargs = biquad_kwargs(n)
-        self.dc_node = audiobiquad.Biquad(
-            mode=audiobiquad.HIGH_PASS,
+        self.dc_node = audiotone.Biquad(
+            mode=audiotone.HIGH_PASS,
             frequency=DC_HZ,
             sample_rate=self.sample_rate,
             channel_count=1,
             **kwargs,
         )
-        self.bass_node = audiobiquad.Biquad(
-            mode=audiobiquad.LOW_SHELF,
+        self.bass_node = audiotone.Biquad(
+            mode=audiotone.LOW_SHELF,
             frequency=BASS_HZ,
             sample_rate=self.sample_rate,
             channel_count=1,
             **kwargs,
         )
-        self.mid_node = audiobiquad.Biquad(
-            mode=audiobiquad.PEAKING_EQ,
+        self.mid_node = audiotone.Biquad(
+            mode=audiotone.PEAKING_EQ,
             frequency=MID_HZ,
             sample_rate=self.sample_rate,
             channel_count=1,
             **kwargs,
         )
-        self.treble_node = audiobiquad.Biquad(
-            mode=audiobiquad.HIGH_SHELF,
+        self.treble_node = audiotone.Biquad(
+            mode=audiotone.HIGH_SHELF,
             frequency=TREBLE_HZ,
             sample_rate=self.sample_rate,
             channel_count=1,
@@ -158,8 +158,8 @@ class ElectricGrand70Output(Module):
     # -- as a graph fragment ------------------------------------------------------------
 
     def fragment(self, f):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self._ag = ag
         self._fragment = f
@@ -181,23 +181,23 @@ class ElectricGrand70Output(Module):
 
         # 2. Preamp biquads
         self._n_dc = f.add(ag.BIQUAD, (b_mono,), b_dc)
-        f.set(self._n_dc, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS)
+        f.set(self._n_dc, ag.BIQUAD_MODE, audiotone.HIGH_PASS)
         f.set(self._n_dc, ag.BIQUAD_FREQUENCY, DC_HZ)
         f.set(self._n_dc, ag.BIQUAD_Q, 0.7071)
         f.set(self._n_dc, ag.BIQUAD_GAIN_DB, 0.0)
 
         self._n_bass = f.add(ag.BIQUAD, (b_dc,), b_bass)
-        f.set(self._n_bass, ag.BIQUAD_MODE, audiobiquad.LOW_SHELF)
+        f.set(self._n_bass, ag.BIQUAD_MODE, audiotone.LOW_SHELF)
         f.set(self._n_bass, ag.BIQUAD_FREQUENCY, BASS_HZ)
         f.set(self._n_bass, ag.BIQUAD_Q, 0.7071)
 
         self._n_mid = f.add(ag.BIQUAD, (b_bass,), b_mid)
-        f.set(self._n_mid, ag.BIQUAD_MODE, audiobiquad.PEAKING_EQ)
+        f.set(self._n_mid, ag.BIQUAD_MODE, audiotone.PEAKING_EQ)
         f.set(self._n_mid, ag.BIQUAD_FREQUENCY, MID_HZ)
         f.set(self._n_mid, ag.BIQUAD_Q, 0.7071)
 
         self._n_treble = f.add(ag.BIQUAD, (b_mid,), b_treble)
-        f.set(self._n_treble, ag.BIQUAD_MODE, audiobiquad.HIGH_SHELF)
+        f.set(self._n_treble, ag.BIQUAD_MODE, audiotone.HIGH_SHELF)
         f.set(self._n_treble, ag.BIQUAD_FREQUENCY, TREBLE_HZ)
         f.set(self._n_treble, ag.BIQUAD_Q, 0.7071)
 

@@ -24,7 +24,7 @@ floating point, so they are not built.
 import math
 from array import array
 
-import audiobiquad
+import audiotone
 
 from ...core.jack import SignalType
 from ...core.module import Module
@@ -286,13 +286,13 @@ class Vocoder330Bank(Module):
 
         self._g_bands = []
         for hz in BAND_HZ:
-            band = chain(mic, audiobiquad.BAND_PASS, hz, BAND_Q, BAND_STAGES)
+            band = chain(mic, audiotone.BAND_PASS, hz, BAND_Q, BAND_STAGES)
             f.keep(band)
             self._g_bands.append(band)
         c_late = line(carrier)
         m_late = line(mic)
-        synth = [chain(c_late, audiobiquad.BAND_PASS, hz, BAND_Q, BAND_STAGES) for hz in BAND_HZ]
-        cons = chain(m_late, audiobiquad.HIGH_PASS, CONSONANT_HZ, 0.707, CONSONANT_STAGES)
+        synth = [chain(c_late, audiotone.BAND_PASS, hz, BAND_Q, BAND_STAGES) for hz in BAND_HZ]
+        cons = chain(m_late, audiotone.HIGH_PASS, CONSONANT_HZ, 0.707, CONSONANT_STAGES)
         b_lo = f.buffer()
         self._n_lo = f.add(ag.MIX, tuple(synth[:8]), b_lo, group=grp)
         self._n_out = f.add(

@@ -57,7 +57,7 @@ class Modular55LowPass(Module):
     # -- as graph nodes ----------------------------------------------------------------
 
     def fragment(self, f):
-        """The ladder as a ``LADDER`` node, set as the core sets its audioladder node: the
+        """The ladder as a ``LADDER`` node, set as the core sets its `audiotone.Ladder` node: the
         drive doubled into the loop and the output halved on the way back."""
         import audiograph as ag
 

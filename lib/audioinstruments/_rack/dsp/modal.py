@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: MIT
 """Physical-modelling resonators on audiodsp: a modal bank and a string.
 
-``audiomodal.Bank`` is a bank of tuned two-pole resonators in C, excited by
-its input stream; ``audioecho.FeedbackDelay`` with a short delay and a
+``audiovoices.Bank`` is a bank of tuned two-pole resonators in C, excited by
+its input stream; ``audiospace.FeedbackDelay`` with a short delay and a
 damped feedback path is a plucked string (the Karplus-Strong arrangement).
 Both are 256-frame nodes, so they run through a ChunkedBridge and their
 output trails the excitation by 256 frames (5.3 ms at 48 kHz). The strum is
@@ -13,8 +13,8 @@ turned into audio: a short decaying burst added to the excitation input.
 
 import math
 
-import audioecho
-import audiomodal
+import audiospace
+import audiovoices
 
 from ..core.bridge import ChunkedBridge
 from ..core.signal import copy_into, create_buffer
@@ -80,7 +80,7 @@ class ModalResonatorCore:
         self.sample_rate = sample_rate
         self.block_size = block_size
         self.modes = modes
-        self.bank = audiomodal.Bank(
+        self.bank = audiovoices.Bank(
             sample_rate=sample_rate, modes=modes, channel_count=1, mix=1.0, gain=1.0
         )
         self.bridge = ChunkedBridge(block_size, sample_rate).chain(self.bank)
@@ -118,7 +118,7 @@ class StringResonatorCore:
     def __init__(self, sample_rate, block_size, max_delay_ms=100):
         self.sample_rate = sample_rate
         self.block_size = block_size
-        self.string = audioecho.FeedbackDelay(
+        self.string = audiospace.FeedbackDelay(
             sample_rate=sample_rate,
             max_delay_ms=max_delay_ms,
             channel_count=1,

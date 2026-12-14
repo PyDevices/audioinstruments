@@ -99,7 +99,7 @@ class Rhythm909Tom(GraphDrum):
 
     def fragment(self, f):
         """``SweptOscillatorDrumCore``'s shaped sine, click and a small noise mix."""
-        import audiobiquad
+        import audiotone
 
         self._fragment = f
         self._so = SweptOscGraph(
@@ -110,7 +110,7 @@ class Rhythm909Tom(GraphDrum):
             noise=True,
             noise_filter_mode="HP",
         )
-        self._so.set_noise_filter(audiobiquad.HIGH_PASS, 2000.0, 1.0)
+        self._so.set_noise_filter(audiotone.HIGH_PASS, 2000.0, 1.0)
         self._velocity = 100.0 / 127.0
         f.bind(("level", "tune", "decay", "accent"), self._graph_params)
         f.watch(self.vel_in, self._graph_velocity)

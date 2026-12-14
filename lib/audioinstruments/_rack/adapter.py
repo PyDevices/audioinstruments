@@ -97,7 +97,7 @@ _PATCH_VOICES = {
     "vocoder330": ("vocoder330", "Vocoder330"),
 }
 
-#: Instruments that play recorded samples through an ``audiosampler`` and have
+#: Instruments that play recorded samples through `audiovoices.Sampler` and have
 #: no rack: a SoundFont bank's melodic presets, and its kits. Each is a module
 #: of ``audioinstruments._rack`` with its own ``create()``; they take ``bank=``, ``voices=`` and
 #: ``voice_pool=`` where the rack voices take the options of ``Instrument``.

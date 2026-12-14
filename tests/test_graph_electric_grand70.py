@@ -5,7 +5,7 @@
 
 The rack implementation runs a ten-voice polyphonic electric grand piano:
 each voice strikes two unison strings per note (inharmonicity and beating over 52 modes:
-20 partials per string plus 12 prompt partials) using ``StruckBarCore`` (``audiomodal.Bank``),
+20 partials per string plus 12 prompt partials) using ``StruckBarCore`` (``audiovoices.Bank``),
 damped on release by a felt damper envelope (except top keys which ring freely).
 After voice mixing, the output stage runs a three-band active equalizer (bass shelf at 150 Hz,
 peaking mid at 1 kHz, treble shelf at 4 kHz preceded by a 15 Hz DC high-pass), master volume

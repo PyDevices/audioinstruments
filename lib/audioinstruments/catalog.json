@@ -941,7 +941,7 @@
    "display_name": "SoundFont",
    "kind": "sampler",
    "categories": ["Sampler"],
-   "summary": "A SoundFont 2 bank as an instrument: every melodic preset under one program change, played through `audiosampler`.",
+   "summary": "A SoundFont 2 bank as an instrument: every melodic preset under one program change, played through `audiovoices.Sampler`.",
    "macros": [
     {"label": "Volume", "mode": "UNIPOLAR"},
     {"label": "Attack", "mode": "UNIPOLAR"},

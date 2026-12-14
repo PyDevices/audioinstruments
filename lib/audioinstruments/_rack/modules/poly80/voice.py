@@ -18,7 +18,7 @@ Shared per voice:
 
 import math
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import OSC_LEVEL, PITCH_OCTAVES, NodeBridge, biquad_kwargs
 from ...core.bridge import PWM_DEPTH as OSC_PWM_DEPTH
@@ -184,8 +184,8 @@ class Poly80Channel:
 
     def _build_filters(self, n):
         sr = self.sample_rate
-        self.hp_node = audiobiquad.Biquad(
-            mode=audiobiquad.HIGH_PASS,
+        self.hp_node = audiotone.Biquad(
+            mode=audiotone.HIGH_PASS,
             frequency=self.hp_hz,
             Q=self.hp_q,
             mix=1.0,
@@ -193,8 +193,8 @@ class Poly80Channel:
             channel_count=1,
             **biquad_kwargs(n),
         )
-        self.lp_node = audiobiquad.Biquad(
-            mode=audiobiquad.LOW_PASS,
+        self.lp_node = audiotone.Biquad(
+            mode=audiotone.LOW_PASS,
             frequency=self.lp_hz,
             Q=self.lp_q,
             mix=1.0,
@@ -874,7 +874,7 @@ class Poly80Voice(Module):
             c["src"] = f.add(ag.MIX, (b_saw, b_pulse, b_noise, b_pwcv), b_src)
             c["hp"] = f.add(ag.BIQUAD, (b_src,), b_hp)
             c["lp"] = f.add(ag.BIQUAD, (b_hp,), b_filt)
-            for node, mode in ((c["hp"], audiobiquad.HIGH_PASS), (c["lp"], audiobiquad.LOW_PASS)):
+            for node, mode in ((c["hp"], audiotone.HIGH_PASS), (c["lp"], audiotone.LOW_PASS)):
                 f.set(node, ag.BIQUAD_MODE, mode)
                 f.set(node, ag.BIQUAD_GAIN_DB, 0.0)
                 f.set(node, ag.BIQUAD_MIX, 1.0)

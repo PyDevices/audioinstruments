@@ -16,7 +16,7 @@ ends in the next block.
 import math
 from array import array
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
@@ -93,7 +93,7 @@ class StringEnsembleBass(Module):
             self.add_scratch(name)
 
     def _build_filters(self, n):
-        self._filter_node = audiobiquad.AllPass(
+        self._filter_node = audiotone.AllPass(
             stages=1,
             frequency=BASS_TONE_HZ,
             feedback=0.0,

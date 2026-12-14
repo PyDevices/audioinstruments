@@ -100,7 +100,7 @@ def test_the_noise_the_random_lfo_the_hpf_and_the_12_db_slope_play():
 
 
 def test_cores_are_nodes():
-    import audiobiquad
+    import audiotone
     from audioinstruments._rack.core.bridge import NodeBridge
     from audioinstruments._rack.dsp.ladder import LadderCore
     from audioinstruments._rack.dsp.oscillator import OscillatorCore
@@ -111,5 +111,5 @@ def test_cores_are_nodes():
     voice = inst.voice_pool.modules("voice")[0]
     assert type(voice.vco1) is OscillatorCore and type(voice.vco2) is OscillatorCore
     assert type(voice.vcf) is LadderCore and voice.vcf.model == "transistor"
-    assert type(voice.hpf) is NodeBridge and type(voice._hpf_lp) is audiobiquad.AllPass
+    assert type(voice.hpf) is NodeBridge and type(voice._hpf_lp) is audiotone.AllPass
     inst.deinit()

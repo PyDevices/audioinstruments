@@ -26,8 +26,8 @@ does because it has no wheels past its top and bottom.
 import array
 import math
 
-import audiobiquad
-import audioecho
+import audiospace
+import audiotone
 import synthio
 
 from ..core.bridge import ChunkedBridge, NodeBridge, biquad_kwargs
@@ -384,7 +384,7 @@ SCANNER_CENTRE_MS = 1.5
 
 
 class ScannerVibratoCore:
-    """A scanner vibrato and chorus on one ``audioecho.FeedbackDelay`` swept per sample.
+    """A scanner vibrato and chorus on one ``audiospace.FeedbackDelay`` swept per sample.
 
     ``set(on, depth, chorus)``: ``depth`` 1 to 3 picks ``SCANNER_DEPTHS_MS``.
     Vibrato is the swept line alone; chorus is the swept line and the dry
@@ -401,7 +401,7 @@ class ScannerVibratoCore:
     def __init__(self, sample_rate, block_size):
         self.sample_rate = sample_rate
         self.block_size = block_size
-        self.line = audioecho.FeedbackDelay(
+        self.line = audiospace.FeedbackDelay(
             sample_rate=sample_rate,
             channel_count=1,
             max_delay_ms=20.0,
@@ -460,10 +460,10 @@ class SwellPedalCore:
     """
 
     def __init__(self, sample_rate, block_size):
-        # an audiobiquad node, which settles to zero when the organ stops: a
+        # an `audiotone.Biquad` node, which settles to zero when the organ stops: a
         # synthio biquad this low can hold a DC step of hundreds of counts
-        node = audiobiquad.Biquad(
-            mode=audiobiquad.LOW_PASS,
+        node = audiotone.Biquad(
+            mode=audiotone.LOW_PASS,
             frequency=SWELL_BASS_HZ,
             Q=0.7071,
             sample_rate=sample_rate,

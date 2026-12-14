@@ -9,7 +9,7 @@ upside down, so while one side's pitch rises the other's falls: the sum in
 mono is a steady thickening and the two sides spread apart. That is the
 classic string-machine and poly-synth ensemble.
 
-The lines are audiodsp's ``audioecho.FeedbackDelay`` with no feedback: its
+The lines are audiodsp's ``audiospace.FeedbackDelay`` with no feedback: its
 delay is modulated per sample from a table (``wow_shape``) and read with
 interpolation, so the sweep glides instead of stepping a block at a time,
 and its damping low-pass is the line's reconstruction filter. The node
@@ -20,7 +20,7 @@ never moves the timing.
 
 Filters that have to sit in front of the chorus can share its bridge, and
 so its 256 frames, instead of adding 256 of their own: ``pre_filters=2``
-puts two ``audiobiquad.Biquad`` in front of each line, set with
+puts two ``audiotone.Biquad`` in front of each line, set with
 ``set_pre()``. They are audiodsp's float biquads, which decay to exact
 silence; the ported ``synthio.Biquad`` can settle on a constant offset after
 a note.
@@ -28,8 +28,8 @@ a note.
 
 import array
 
-import audiobiquad
-import audioecho
+import audiospace
+import audiotone
 
 from ..core.bridge import ChunkedBridge
 
@@ -78,7 +78,7 @@ class BBDChorusCore:
         self._bridges = []
         self._pre = []
         for shape in self._shapes:
-            line = audioecho.FeedbackDelay(
+            line = audiospace.FeedbackDelay(
                 sample_rate=sample_rate,
                 channel_count=1,
                 max_delay_ms=MAX_DELAY_MS,
@@ -93,8 +93,8 @@ class BBDChorusCore:
             nodes = []
             for _ in range(pre_filters):
                 nodes.append(
-                    audiobiquad.Biquad(
-                        mode=audiobiquad.LOW_PASS,
+                    audiotone.Biquad(
+                        mode=audiotone.LOW_PASS,
                         frequency=1000.0,
                         mix=0.0,
                         sample_rate=sample_rate,
@@ -110,7 +110,7 @@ class BBDChorusCore:
         self._pre_set = [[-1, -1, -1, -1] for _ in range(pre_filters)]
 
     def set_pre(self, index, mode=None, frequency=1000.0, q=0.7071, gain_db=0.0):
-        """Filter ``index`` in front of both lines: an ``audiobiquad`` mode, or None to pass through."""
+        """Filter ``index`` in front of both lines: an `audiotone.Biquad` mode, or None to pass through."""
         last = self._pre_set[index]
         if last[0] == mode and last[1] == frequency and last[2] == q and last[3] == gain_db:
             return

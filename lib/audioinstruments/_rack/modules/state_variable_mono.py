@@ -450,8 +450,8 @@ class StateVariableMono(Module):
         self._fragment.set(self._n_vca, self._ag.VCA_GAIN, self.graph_fold_gain)
 
     def fragment(self, f):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         if not hasattr(ag, "BIQUAD") or not hasattr(ag, "VCA_CURVE"):
             return False
@@ -536,9 +536,9 @@ class StateVariableMono(Module):
         self._n_hp = f.add(ag.BIQUAD, (vcf_in,), b_hp)
         self._n_bp = f.add(ag.BIQUAD, (vcf_in,), b_bp, group=f.switch("bp", False))
         for node, mode in (
-            (self._n_lp, audiobiquad.LOW_PASS),
-            (self._n_hp, audiobiquad.HIGH_PASS),
-            (self._n_bp, audiobiquad.BAND_PASS),
+            (self._n_lp, audiotone.LOW_PASS),
+            (self._n_hp, audiotone.HIGH_PASS),
+            (self._n_bp, audiotone.BAND_PASS),
         ):
             f.set(node, ag.BIQUAD_MODE, mode)
             f.set(node, ag.BIQUAD_FREQUENCY, 1000.0)

@@ -47,8 +47,8 @@ class Tonewheel3Expression(Module):
 
     def fragment(self, f):
         """The bass low-pass always running, then ``pedal^2`` of the wire less the bass cut."""
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         from ...dsp.organ import SWELL_BASS_HZ
 
@@ -62,7 +62,7 @@ class Tonewheel3Expression(Module):
             return
         b_low = f.buffer()
         self._n_low = f.add(ag.BIQUAD, (src,), b_low)
-        f.set(self._n_low, ag.BIQUAD_MODE, audiobiquad.LOW_PASS)
+        f.set(self._n_low, ag.BIQUAD_MODE, audiotone.LOW_PASS)
         f.set(self._n_low, ag.BIQUAD_FREQUENCY, SWELL_BASS_HZ)
         f.set(self._n_low, ag.BIQUAD_Q, 0.7071)
         self._n_sum = f.add(ag.MIX, (src, b_low), out)

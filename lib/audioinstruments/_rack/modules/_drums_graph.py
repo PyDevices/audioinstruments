@@ -192,7 +192,7 @@ class Parts:
                 f.enable(self.names[i], False)
 
 
-def _biquad(f, ag, audiobiquad, src, dst, mode, freq, q, group=None):
+def _biquad(f, ag, audiotone, src, dst, mode, freq, q, group=None):
     node = f.add(ag.BIQUAD, (src,), dst, group=group)
     f.set(node, ag.BIQUAD_MODE, mode)
     f.set(node, ag.BIQUAD_FREQUENCY, freq)
@@ -360,8 +360,8 @@ class HandClapGraph:
     TABLE = ((0.0, 0.75), (0.0105, 0.75), (0.0210, 0.75), (0.0315, 0.85))
 
     def __init__(self, f, gate, out, *, tail_sec=0.065, filter_hz=1100.0):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.ag = ag
         self.f = f
@@ -378,7 +378,7 @@ class HandClapGraph:
         self.n_white = f.add(ag.NOISE, (), b_white)
         f.set(self.n_white, 0, 0.5 * UNIT)
         self.n_filt = _biquad(
-            f, ag, audiobiquad, b_white, b_filt, audiobiquad.BAND_PASS, filter_hz, 2.0
+            f, ag, audiotone, b_white, b_filt, audiotone.BAND_PASS, filter_hz, 2.0
         )
         self.n_vca = f.add(ag.VCA, (b_filt, b_env, None), b_shaped)
         f.set(self.n_vca, ag.VCA_SELECT, 0.0)
@@ -413,8 +413,8 @@ class CowbellGraph:
     FREQS = (540.0, 800.0)
 
     def __init__(self, f, gate, out, *, sample_rate):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.ag = ag
         self.f = f
@@ -442,7 +442,7 @@ class CowbellGraph:
         f.set(self.n_sum, 0, 1.0)
         f.set(self.n_sum, 1, 1.0)
 
-        self.n_filt = _biquad(f, ag, audiobiquad, b_sum, b_filt, audiobiquad.BAND_PASS, 2600.0, 2.8)
+        self.n_filt = _biquad(f, ag, audiotone, b_sum, b_filt, audiotone.BAND_PASS, 2600.0, 2.8)
         self.n_vca = f.add(ag.VCA, (b_filt, b_env, None), b_tone)
         f.set(self.n_vca, ag.VCA_SELECT, 0.0)
         self.n_mix = f.add(ag.MIX, (b_tone,), out)
@@ -466,8 +466,8 @@ class MaracasGraph:
     """
 
     def __init__(self, f, gate, out):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.ag = ag
         self.f = f
@@ -483,9 +483,7 @@ class MaracasGraph:
 
         self.n_white = f.add(ag.NOISE, (), b_white)
         f.set(self.n_white, 0, 0.5 * UNIT)
-        self.n_filt = _biquad(
-            f, ag, audiobiquad, b_white, b_filt, audiobiquad.HIGH_PASS, 4500.0, 1.0
-        )
+        self.n_filt = _biquad(f, ag, audiotone, b_white, b_filt, audiotone.HIGH_PASS, 4500.0, 1.0)
         self.n_vca = f.add(ag.VCA, (b_filt, b_env, None), b_shaped)
         f.set(self.n_vca, ag.VCA_SELECT, 0.0)
         self.n_mix = f.add(ag.MIX, (b_shaped,), out)
@@ -532,8 +530,8 @@ class MetallicBankGraph:
     BANK_GAIN = 1.0
 
     def __init__(self, f, gate, out, *, kind="hats", enveloped=True, shared=False):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.ag = ag
         self.f = f
@@ -576,10 +574,10 @@ class MetallicBankGraph:
             b1 = f.buffer()
             b_filt = f.buffer() if enveloped else out
             self.n_filts.append(
-                _biquad(f, ag, audiobiquad, b_sum, b1, audiobiquad.BAND_PASS, 7500.0, 2.5, g)
+                _biquad(f, ag, audiotone, b_sum, b1, audiotone.BAND_PASS, 7500.0, 2.5, g)
             )
             self.n_filts.append(
-                _biquad(f, ag, audiobiquad, b1, b_filt, audiobiquad.HIGH_PASS, 7000.0, 1.0, g)
+                _biquad(f, ag, audiotone, b1, b_filt, audiotone.HIGH_PASS, 7000.0, 1.0, g)
             )
             if enveloped:
                 n_vca = f.add(ag.VCA, (b_filt, b_env, None), out, group=g)
@@ -597,10 +595,10 @@ class MetallicBankGraph:
             self.n_envs.append(f.add(ag.DECAY, (gate, b_vel_low), b_env_low))
             b_low, b_high = f.buffer(), f.buffer()
             self.n_filts.append(
-                _biquad(f, ag, audiobiquad, b_sum, b_low, audiobiquad.BAND_PASS, 3400.0, 3.0)
+                _biquad(f, ag, audiotone, b_sum, b_low, audiotone.BAND_PASS, 3400.0, 3.0)
             )
             self.n_filts.append(
-                _biquad(f, ag, audiobiquad, b_sum, b_high, audiobiquad.BAND_PASS, 7100.0, 3.0)
+                _biquad(f, ag, audiotone, b_sum, b_high, audiotone.BAND_PASS, 7100.0, 3.0)
             )
             b_low_env, b_high_env = f.buffer(), f.buffer()
             n_low = f.add(ag.VCA, (b_low, b_env_low, None), b_low_env)
@@ -674,8 +672,8 @@ class SweptOscGraph:
     """
 
     def __init__(self, f, gate, out, *, sample_rate, noise=False, noise_filter_mode="HP"):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.ag = ag
         self.f = f
@@ -711,7 +709,7 @@ class SweptOscGraph:
         self.n_white_c = f.add(ag.NOISE, (), b_white_c, group=g)
         f.set(self.n_white_c, 0, 0.5 * UNIT)
         self.n_click_hp = f.add(ag.BIQUAD, (b_white_c,), b_hp, group=g)
-        f.set(self.n_click_hp, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS)
+        f.set(self.n_click_hp, ag.BIQUAD_MODE, audiotone.HIGH_PASS)
         self.n_click_vca = f.add(ag.VCA, (b_hp, b_click_env, None), b_click_noise, group=g)
         f.set(self.n_click_vca, ag.VCA_SELECT, 0.0)
         parts.close(g, (self.n_click_env, self.n_click_lp), b_click_lp)
@@ -842,18 +840,16 @@ class CrushGraph:
     """
 
     def __init__(self, f, src, out, *, sample_rate):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.ag = ag
         self.f = f
         self.sample_rate = float(sample_rate)
 
         b_lp1, b_lp2, b_q, b_hold = f.buffer(), f.buffer(), f.buffer(), f.buffer()
-        self.n_lp1 = _biquad(f, ag, audiobiquad, src, b_lp1, audiobiquad.LOW_PASS, 14400.0, 0.7071)
-        self.n_lp2 = _biquad(
-            f, ag, audiobiquad, b_lp1, b_lp2, audiobiquad.LOW_PASS, 14400.0, 0.7071
-        )
+        self.n_lp1 = _biquad(f, ag, audiotone, src, b_lp1, audiotone.LOW_PASS, 14400.0, 0.7071)
+        self.n_lp2 = _biquad(f, ag, audiotone, b_lp1, b_lp2, audiotone.LOW_PASS, 14400.0, 0.7071)
         self.n_crush = f.add(ag.CRUSH, (b_lp2,), b_q)
         self.n_hold = f.add(ag.SAMPLE_HOLD, (b_q, None), b_hold)
         f.set(self.n_hold, ag.SH_LAG, 0.0)
@@ -904,8 +900,8 @@ class Cymbal909Graph:
     """
 
     def __init__(self, f, gate, out, *, sample_rate, kind="crash"):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.ag = ag
         self.f = f
@@ -933,10 +929,8 @@ class Cymbal909Graph:
         #: The low band's and the third part's VCAs; the high band's gain is ``n_mix`` input 1.
         self.n_vcas = []
         b_low, b_high = f.buffer(), f.buffer()
-        self.n_lowf = _biquad(f, ag, audiobiquad, b_sum, b_low, audiobiquad.BAND_PASS, 3400.0, 3.0)
-        self.n_highf = _biquad(
-            f, ag, audiobiquad, b_sum, b_high, audiobiquad.BAND_PASS, 7100.0, 3.0
-        )
+        self.n_lowf = _biquad(f, ag, audiotone, b_sum, b_low, audiotone.BAND_PASS, 3400.0, 3.0)
+        self.n_highf = _biquad(f, ag, audiotone, b_sum, b_high, audiotone.BAND_PASS, 7100.0, 3.0)
         b_master = self._envelope(f, ag, gate)
         shaped = [self._voice(f, ag, gate, b_low), b_high]
 
@@ -948,7 +942,7 @@ class Cymbal909Graph:
             self.n_white = f.add(ag.NOISE, (), b_white)
             f.set(self.n_white, 0, 0.5 * UNIT)
             self.n_noise_hp = _biquad(
-                f, ag, audiobiquad, b_white, b_hp, audiobiquad.HIGH_PASS, 6000.0, 1.0
+                f, ag, audiotone, b_white, b_hp, audiotone.HIGH_PASS, 6000.0, 1.0
             )
             shaped.append(self._voice(f, ag, gate, b_hp))
         else:
@@ -1064,8 +1058,8 @@ class NoiseHatGraph:
     """
 
     def __init__(self, f, gate, out, *, bp_hz, bp_q, hp_hz):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.ag = ag
         self.f = f
@@ -1077,8 +1071,8 @@ class NoiseHatGraph:
         self.n_env = f.add(ag.DECAY, (gate, b_vel), b_env)
         self.n_white = f.add(ag.NOISE, (), b_white)
         f.set(self.n_white, 0, 0.5 * UNIT)
-        self.n_bp = _biquad(f, ag, audiobiquad, b_white, b_bp, audiobiquad.BAND_PASS, bp_hz, bp_q)
-        self.n_hp = _biquad(f, ag, audiobiquad, b_bp, b_hp, audiobiquad.HIGH_PASS, hp_hz, 1.0)
+        self.n_bp = _biquad(f, ag, audiotone, b_white, b_bp, audiotone.BAND_PASS, bp_hz, bp_q)
+        self.n_hp = _biquad(f, ag, audiotone, b_bp, b_hp, audiotone.HIGH_PASS, hp_hz, 1.0)
         self.n_vca = f.add(ag.VCA, (b_hp, b_env, None), b_shaped)
         f.set(self.n_vca, ag.VCA_SELECT, 0.0)
         self.n_mix = f.add(ag.MIX, (b_shaped,), out)
@@ -1115,8 +1109,8 @@ class BurstNoiseGraph:
     """
 
     def __init__(self, f, gate, out, *, table, burst_sec, tail_sec, filters, scale):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.ag = ag
         self.f = f
@@ -1136,7 +1130,7 @@ class BurstNoiseGraph:
         for freq, q in filters:
             b_band = f.buffer()
             self.n_filts.append(
-                _biquad(f, ag, audiobiquad, b_white, b_band, audiobiquad.BAND_PASS, freq, q)
+                _biquad(f, ag, audiotone, b_white, b_band, audiotone.BAND_PASS, freq, q)
             )
             bands.append(b_band)
         if len(bands) > 1:
@@ -1179,8 +1173,8 @@ class Cowbell78Graph:
     FREQS = (520.0, 780.0)
 
     def __init__(self, f, gate, out):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.ag = ag
         self.f = f
@@ -1207,9 +1201,7 @@ class Cowbell78Graph:
         f.set(self.n_sum, 1, 1.0)
         self.n_vca = f.add(ag.VCA, (b_sum, b_env, None), b_shaped)
         f.set(self.n_vca, ag.VCA_SELECT, 0.0)
-        self.n_filt = _biquad(
-            f, ag, audiobiquad, b_shaped, b_filt, audiobiquad.BAND_PASS, 2400.0, 2.5
-        )
+        self.n_filt = _biquad(f, ag, audiotone, b_shaped, b_filt, audiotone.BAND_PASS, 2400.0, 2.5)
         self.n_mix = f.add(ag.MIX, (b_filt,), out)
         f.set(self.n_mix, 0, 2.2)
 
@@ -1238,8 +1230,8 @@ class MetalBeat78Graph:
     GAIN = 1.9
 
     def __init__(self, f, gate, out):
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self.f = f
 
@@ -1260,7 +1252,7 @@ class MetalBeat78Graph:
         self.n_vca = f.add(ag.VCA, (b_osc, b_env, None), b_shaped)
         f.set(self.n_vca, ag.VCA_SELECT, 0.0)
         self.n_filt = _biquad(
-            f, ag, audiobiquad, b_shaped, b_filt, audiobiquad.HIGH_PASS, self.CUTOFF, self.Q
+            f, ag, audiotone, b_shaped, b_filt, audiotone.HIGH_PASS, self.CUTOFF, self.Q
         )
         self.n_mix = f.add(ag.MIX, (b_filt,), out)
         f.set(self.n_mix, 0, self.GAIN)

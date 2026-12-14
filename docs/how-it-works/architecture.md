@@ -8,7 +8,7 @@
       adapter.py create() and ALL: a polyphonic rack, or a SoundFont, as an audio component
       instruments/ whole instruments: a voice patch and its presets (poly106)
       soundfont.py, soundfont_drums.py, _sf2.py, _gm.py
-                 SoundFont instruments on audiosampler, with no rack (guides/soundfont.md);
+                 SoundFont instruments on `audiovoices.Sampler`, with no rack (guides/soundfont.md);
                  _component.py is the audio component contract they answer
       midi_dispatch.py, midi_cc.py, sequencer.py
                  MIDI by channel to instruments, a scaler for each Control

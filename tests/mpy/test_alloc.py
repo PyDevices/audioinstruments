@@ -173,7 +173,7 @@ def test_node_cores_are_flat():
     """The node pull is heap-lock clean, and a node core's block is flat.
 
     Every float block goes onto the int16 wire through ``to_int16``, which
-    is audiodsp's ``audiomath.cast_into`` and allocates nothing, so nothing
+    is audiodsp's ``audioutility.cast_into`` and allocates nothing, so nothing
     may grow with the block: not the VCO's three CVs, not the ladder's audio
     input or its per-sample cutoff CV. A ulab cast (``dst_i16[:] = tmp``)
     costs two bytes a frame, and a per-sample loop hundreds.

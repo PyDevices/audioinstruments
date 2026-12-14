@@ -8,7 +8,7 @@ with level compensation, followed by a DC-blocking 6 dB/octave high-pass filter
 at 10 Hz on left and right channels. Latency is 0.
 """
 
-import audiobiquad
+import audiotone
 
 from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
@@ -74,7 +74,7 @@ class PolyA6Output(Module):
             self.add_scratch(name)
 
     def _build_filters(self, n):
-        self._lp_l_node = audiobiquad.AllPass(
+        self._lp_l_node = audiotone.AllPass(
             stages=1,
             frequency=DC_HZ,
             feedback=0.0,
@@ -85,7 +85,7 @@ class PolyA6Output(Module):
         )
         self.bridge_l = NodeBridge(n, self.sample_rate).chain(self._lp_l_node)
 
-        self._lp_r_node = audiobiquad.AllPass(
+        self._lp_r_node = audiotone.AllPass(
             stages=1,
             frequency=DC_HZ,
             feedback=0.0,

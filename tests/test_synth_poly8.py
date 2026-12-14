@@ -1280,7 +1280,7 @@ def test_velocity_moves_level_and_brightness_only_when_asked():
 
 
 def test_the_oscillator_and_ladder_cores_are_audiodsp_nodes_and_the_cutoff_is_per_sample():
-    import audioladder
+    import audiotone
     from audioinstruments._rack.dsp.ladder import LadderCore
     from audioinstruments._rack.dsp.oscillator import OscillatorCore
 
@@ -1290,7 +1290,7 @@ def test_the_oscillator_and_ladder_cores_are_audiodsp_nodes_and_the_cutoff_is_pe
     assert LadderCore.__name__ == "NodeLadderCore"
     assert type(v.vco1) is OscillatorCore and type(v.vco2) is OscillatorCore
     assert type(v.vcf) is LadderCore and v.vcf.model == "transistor"
-    assert hasattr(audioladder.Ladder, "modulate")
+    assert hasattr(audiotone.Ladder, "modulate")
     inst.deinit()
 
 

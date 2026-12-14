@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 """Band-limited oscillators: a multi-wave VCO and a continuous wave blender.
 
-The VCO runs on audiodsp's ``audiooscillator.Oscillator`` when audiodsp has
+The VCO runs on audiodsp's ``audiovoices.Oscillator`` when audiodsp has
 it: pitch, linear FM, pulse width and hard sync go to the node as audio, and
 it reads them per sample. Without the node, ``PythonOscillatorCore`` does the
 same per sample in Python. Both band-limit with PolyBLEP, a two-sample
@@ -129,7 +129,7 @@ class PythonOscillatorCore:
 
 
 class NodeOscillatorCore:
-    """``PythonOscillatorCore``'s interface on audiooscillator nodes.
+    """``PythonOscillatorCore``'s interface on `audiovoices.Oscillator` nodes.
 
     Pitch, FM, PWM and sync are read every sample, pitch included (the
     Python core interpolates pitch between the block's ends). Outputs are

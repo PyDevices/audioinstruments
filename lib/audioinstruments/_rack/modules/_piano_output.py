@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 """Run the common preamp and stereo pan circuit for piano outputs."""
 
-import audiobiquad
+import audiotone
 
 from ..core.bridge import NodeBridge, biquad_kwargs
 from ..core.jack import SignalType
@@ -20,14 +20,14 @@ TREBLE_HZ = 3000.0
 VIBRATO_HZ_SPAN = (1.5, 9.0)
 
 _FILTERS = (
-    (audiobiquad.HIGH_PASS, DC_HZ, "dc_node"),
-    (audiobiquad.LOW_SHELF, BASS_HZ, "bass_node"),
-    (audiobiquad.HIGH_SHELF, TREBLE_HZ, "treble_node"),
+    (audiotone.HIGH_PASS, DC_HZ, "dc_node"),
+    (audiotone.LOW_SHELF, BASS_HZ, "bass_node"),
+    (audiotone.HIGH_SHELF, TREBLE_HZ, "treble_node"),
 )
 _GRAPH_FILTERS = (
-    (audiobiquad.HIGH_PASS, DC_HZ, "_n_dc"),
-    (audiobiquad.LOW_SHELF, BASS_HZ, "_n_bass"),
-    (audiobiquad.HIGH_SHELF, TREBLE_HZ, "_n_treble"),
+    (audiotone.HIGH_PASS, DC_HZ, "_n_dc"),
+    (audiotone.LOW_SHELF, BASS_HZ, "_n_bass"),
+    (audiotone.HIGH_SHELF, TREBLE_HZ, "_n_treble"),
 )
 
 
@@ -60,7 +60,7 @@ class PianoOutput(Module):
     def _build_preamp(self, n):
         kwargs = biquad_kwargs(n)
         for mode, frequency, attr in _FILTERS:
-            node = audiobiquad.Biquad(
+            node = audiotone.Biquad(
                 mode=mode,
                 frequency=frequency,
                 sample_rate=self.sample_rate,

@@ -161,8 +161,8 @@ class Rhythm606Cymbal(GraphDrum):
         strike velocity; ``env_low`` and ``env_noise`` first scan the gate inside
         their own ``render`` and force 1.0, so their DECAY velocities are open.
         """
-        import audiobiquad
         import audiograph as ag
+        import audiotone
 
         self._ag = ag
         self._fragment = f
@@ -173,7 +173,7 @@ class Rhythm606Cymbal(GraphDrum):
         self._n_white = f.add(ag.NOISE, (), b_white)
         f.set(self._n_white, 0, 0.5 * UNIT)
         self._n_filt = f.add(ag.BIQUAD, (b_white,), b_filt)
-        f.set(self._n_filt, ag.BIQUAD_MODE, audiobiquad.HIGH_PASS)
+        f.set(self._n_filt, ag.BIQUAD_MODE, audiotone.HIGH_PASS)
         f.set(self._n_filt, ag.BIQUAD_FREQUENCY, 6500.0)
         f.set(self._n_filt, ag.BIQUAD_Q, 1.0)
         self._n_noise_vel = f.add(ag.CONST, (), b_vel)

@@ -124,13 +124,13 @@ def test_duo_priority_and_ring_mod():
 
 
 def test_cores_are_nodes():
-    from audioinstruments._rack.dsp.ladder import LadderCore, audioladder
+    from audioinstruments._rack.dsp.ladder import LadderCore, audiotone
     from audioinstruments._rack.dsp.oscillator import OscillatorCore
     from audioinstruments._rack.modules.duosynth.output import DuoSynthOutput
 
     assert OscillatorCore.__name__ == "NodeOscillatorCore"
     assert LadderCore.__name__ == "NodeLadderCore"
-    assert hasattr(audioladder.Ladder, "modulate")
+    assert hasattr(audiotone.Ladder, "modulate")
     inst = adapter.create(48000, voice="duosynth")
     v = inst.voice_pool.modules("voice")[0]
     assert type(v.vco1) is OscillatorCore and type(v.vco2) is OscillatorCore

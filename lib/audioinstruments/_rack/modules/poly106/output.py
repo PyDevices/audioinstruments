@@ -19,17 +19,17 @@ adds nothing of its own. Compiled to a graph (``audioinstruments._rack.core.grap
 chorus lines run at the block and nothing is late.
 """
 
-import audiobiquad
+import audiotone
 
 from ...core.jack import SignalType
 from ...core.module import Module
 from ...dsp.chorus import LATENCY_FRAMES, BBDChorusCore
 
-#: HPF position: (audiobiquad mode, corner Hz, Q, gain dB); position 1 is flat.
+#: HPF position: (`audiotone.Biquad` mode, corner Hz, Q, gain dB); position 1 is flat.
 HPF = {
-    0: (audiobiquad.LOW_SHELF, 120.0, 0.7071, 6.0),
-    2: (audiobiquad.HIGH_PASS, 240.0, 0.6, 0.0),
-    3: (audiobiquad.HIGH_PASS, 720.0, 0.6, 0.0),
+    0: (audiotone.LOW_SHELF, 120.0, 0.7071, 6.0),
+    2: (audiotone.HIGH_PASS, 240.0, 0.6, 0.0),
+    3: (audiotone.HIGH_PASS, 720.0, 0.6, 0.0),
 }
 #: Chorus mode: (rate Hz, shortest delay ms, longest delay ms).
 CHORUS = {
@@ -38,7 +38,7 @@ CHORUS = {
     3: (9.75, 3.30, 3.70),
 }
 #: The DC block in front of everything.
-DC_BLOCK = (audiobiquad.HIGH_PASS, 8.0, 0.5, 0.0)
+DC_BLOCK = (audiotone.HIGH_PASS, 8.0, 0.5, 0.0)
 #: The wet line against the dry, and its low-pass.
 WET = 0.9
 TONE_HZ = 9000.0

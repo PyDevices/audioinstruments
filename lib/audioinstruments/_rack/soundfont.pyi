@@ -105,7 +105,7 @@ class Voices:
     (and it is the thing `audio_out` plays, so it can't be swapped for a
     bigger one). A voice costs memory whether or not it sounds, so a board
     asks for what it plays; a desktop that wants room to grow asks for the
-    build's ceiling, `audiosampler.MAX_VOICES`.
+    build's ceiling, `audiovoices.SAMPLER_MAX_VOICES`.
 
     Every instrument made on it has this sampler as its `output`, so play
     it once. Deinitialising one of them stops its own voices and leaves the
@@ -135,7 +135,7 @@ class Voices:
     early), and `faded` the releasing voices faded out for the reserve.
     """
 
-    sampler: Any  # the `audiosampler` engine
+    sampler: Any  # the `audiovoices.Sampler` engine
     sample_rate: int
     channel_count: int
     shared: bool
@@ -159,7 +159,7 @@ class Voices:
         max_voice_count: int | None = None,
     ) -> None: ...
     @property
-    def output(self) -> Any: ...  # the `audiosampler` engine, which is what you play
+    def output(self) -> Any: ...  # the `audiovoices.Sampler` engine, which is what you play
     @property
     def voice_count(self) -> int:
         """How many engine voices the pool plays at once; settable, up to

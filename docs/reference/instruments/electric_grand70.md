@@ -24,7 +24,7 @@ for note in (40, 52, 59, 64, 68):
 Each voice is one key of the original's 73, E1 to E7 (MIDI 28 to 100). Any key
 plays; outside that range the per-key values hold their end values.
 
-- **The strings** (`StruckBarCore`) ring in an `audiomodal.Bank` of 52 modes:
+- **The strings** (`StruckBarCore`) ring in an `audiovoices.Bank` of 52 modes:
   two strings of 20 partials each, and the prompt sound on the lowest 12.
   The strings are stiff, so partial n sits at n·f·sqrt(1 + B·n²), with B at
   0.0008 on the short bass strings, 0.0001 at middle C and 0.0002 at the top:
@@ -55,7 +55,7 @@ plays; outside that range the per-key values hold their end values.
   grand. The sustain pedal (CC 64) holds them all.
 - **The preamp and tremolo** (`ElectricGrand70Output`): shelves at 150 Hz and
   4 kHz and a peaking band at 1 kHz, each 12 dB either way, on
-  `audiobiquad.Biquad` nodes; then the volume into an output stage that
+  `audiotone.Biquad` nodes; then the volume into an output stage that
   rounds the coincident attacks of a hard chord instead of clipping them
   (linear in normal playing); then an amplitude tremolo at 2 to 8 Hz.
 

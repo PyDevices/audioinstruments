@@ -22,7 +22,7 @@ Run your programs from the checkout with `PYTHONPATH=lib`, so
 ## On a MicroPython-compatible board
 
 The firmware needs ulab and audiodsp's `audiocore`, `audiofilters`,
-`audiobiquad`, `audioecho`, `audiopump` and `audiograph`. `manifest.py` in the
+`audiotone`, `audiospace`, `audiopump` and `audiograph`. `manifest.py` in the
 repository root freezes the instruments and the rack under them: name it as
 `FROZEN_MANIFEST` in a unix-port build, or add this directory to a firmware
 build's module list. [How it works](../how-it-works/index.md) says what each

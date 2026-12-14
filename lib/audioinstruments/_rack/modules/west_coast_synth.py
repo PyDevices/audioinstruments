@@ -20,7 +20,7 @@ from ._util import jack_signal
 
 LPG_MODES = ("VCF", "VCA", "BOTH")
 
-# audiooscillator's waveform flags
+# Waveform flags for `audiovoices.Oscillator`
 _SAW, _TRI, _SINE = 1, 4, 8
 
 

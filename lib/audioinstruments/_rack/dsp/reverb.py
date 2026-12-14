@@ -4,7 +4,7 @@
 """Reverb on audiodsp's Freeverb.
 
 Patch2600 and PinMatrix3 carry spring tanks. The rack has no spring model and
-audiodsp has none either (audioverb.Tank is a plate-style tank, and a
+audiodsp has none either (audiospace.Tank is a plate-style tank, and a
 256-frame node); Freeverb stands in. ``SpringReverbCore`` keeps the panel
 behaviour, a mono send with two returns that differ slightly, by running
 two Freeverbs with different room sizes.
