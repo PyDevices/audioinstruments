@@ -922,6 +922,18 @@ class SharedVoicesTest(unittest.TestCase):
         self.assertTrue(gc.isenabled())
         self.assertIsNone(self.voices._queue)
 
+    def test_a_build_without_a_pump_writes_the_batch_through(self):
+        writes = []
+        with (
+            patch.object(soundfont.pump, "available", return_value=False),
+            patch.object(soundfont.pump, "park", side_effect=AssertionError("parked")),
+            self.voices.deferred(),
+        ):
+            self.voices._queue.append((writes.append, (1,), None))
+            self.voices._queue.append((writes.append, (2,), None))
+        self.assertEqual(writes, [1, 2])
+        self.assertTrue(gc.isenabled())
+
     def test_a_park_that_timed_out_is_withdrawn_after_a_flush(self):
         """park() said no, but on some firmware the request still stands:
         the flush unparks all the same, or the pump stays parked."""

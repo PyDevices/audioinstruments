@@ -1544,7 +1544,7 @@ def _park():
     """Park the audio pump at a block boundary, if one is running; returns what
     resumes it, or None when nothing needed parking. Raises when the pump does
     not park in time, so a change waits rather than racing a block."""
-    if not pump.running():
+    if not pump.available() or not pump.running():
         return None
     if not pump.park():
         # Withdrawn: on some firmware a park that timed out still lands at the

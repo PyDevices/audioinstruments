@@ -1248,7 +1248,9 @@ class Voices(object):
         if not queue:
             return
         self._queue = []
-        together = len(queue) > 1
+        # With no pump engine nothing renders alongside the writes, so
+        # there is nothing to park.
+        together = len(queue) > 1 and pump.available()
         collecting = together and gc.isenabled()
         if collecting:
             gc.disable()

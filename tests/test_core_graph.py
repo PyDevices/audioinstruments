@@ -326,6 +326,7 @@ def test_a_park_that_timed_out_is_withdrawn(monkeypatch):
 
     calls = []
     fake = types.SimpleNamespace(
+        available=lambda: True,
         running=lambda: True,
         park=lambda: calls.append("park") and False,
         unpark=lambda: calls.append("unpark"),

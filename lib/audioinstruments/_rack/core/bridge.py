@@ -61,8 +61,12 @@ except ImportError:
     audiovoices = None
 
 
+# CircuitPython has no pump engine: every pull there uses get_buffer.
+_OFFLINE = pump.available("OfflineRenderer")
+
+
 def _pump_free():
-    return not pump.running() and not pump.owner().clients()
+    return _OFFLINE and not pump.running() and not pump.owner().clients()
 
 
 def effect_kwargs(block_size, sample_rate, channels=1):
@@ -210,7 +214,7 @@ class NodeBridge:
         self._out_view = np.frombuffer(self._out, dtype=INT16_DTYPE)
         # The ring must fit the native block even when the rack takes only
         # part of it, as it does with SampleHold on MicroPython.
-        self._renderer = pump.OfflineRenderer(max(4096, n * 8))
+        self._renderer = pump.OfflineRenderer(max(4096, n * 8)) if _OFFLINE else None
 
     def chain(self, *nodes, direct=False):
         """Play the RawSample into the first node and each node into the next.
@@ -366,7 +370,7 @@ class OscillatorBridge:
         out_view = np.frombuffer(self._out, dtype=INT16_DTYPE)
         self._out_l = out_view[0::2]
         self._out_r = out_view[1::2]
-        self._renderer = pump.OfflineRenderer(max(4096, n * 16))
+        self._renderer = pump.OfflineRenderer(max(4096, n * 16)) if _OFFLINE else None
 
     def _grow(self, count):
         # A new node starts at phase zero, so every node restarts with it and
