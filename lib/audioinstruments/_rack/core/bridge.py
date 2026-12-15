@@ -26,7 +26,7 @@ looping RawSample hands to the node, so the node reads it per sample.
 
 Offline, ``audiodev.pump.OfflineRenderer`` fills a buffer the bridge owns.
 During playback the player owns the pump, including any audio still waiting
-to drain. The bridge then uses ``audiocore.get_buffer`` for each block.
+to drain. The bridge then pulls each block with ``get_buffer``.
 """
 
 import array
@@ -55,6 +55,11 @@ try:
     import audiotone
 except ImportError:
     audiotone = None
+
+try:
+    from audioutility import get_buffer as _get_bytes
+except ImportError:
+    _get_bytes = None
 
 try:
     import audiovoices
@@ -367,9 +372,9 @@ class OscillatorBridge:
         # this block's outputs: waveform flag and buffer, filled in place
         self._flags = [0, 0, 0, 0]
         self._bufs = [None, None, None, None]
-        # Slice assignment needs matching item sizes. CircuitPython returns
-        # int16 samples from get_buffer(). The other runtimes return bytes.
-        if sys.implementation.name == "circuitpython":
+        # Slice assignment needs matching item sizes. Older audiodsp builds
+        # return bytes from audiocore, while CircuitPython returns int16.
+        if _get_bytes is None and sys.implementation.name == "circuitpython":
             self._out = array.array("h", bytes(n * 4))
         else:
             self._out = bytearray(n * 4)
@@ -421,7 +426,7 @@ class OscillatorBridge:
         if _pump_free():
             self._renderer.pull_into(node, self._out)
             return
-        _, mv = audiocore.get_buffer(node)
+        _, mv = (_get_bytes or audiocore.get_buffer)(node)
         self._out[:] = mv  # into the buffer _out_l and _out_r are views of
 
     def render(

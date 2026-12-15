@@ -42,7 +42,7 @@ def pull(inst, count=1):
     """``count`` pulls of the instrument's output as one int16 array."""
     chunks = []
     for _ in range(count):
-        result, data = audiocore.get_buffer(inst.output, False, 0)
+        result, data = audiocore.get_buffer(inst.output)
         assert result == 1
         chunks.append(np.frombuffer(bytes(data), dtype=np.int16))
     return np.concatenate(chunks)
@@ -63,8 +63,8 @@ def check_contract(inst):
     assert inst.sample_rate == 48000 and inst.channel_count == 2
     assert inst.patch_index == 0
     assert type(inst.voices) is int and inst.voices >= 1
-    result, data = audiocore.get_buffer(inst.output, False, 0)
-    assert len(data) and len(data) % (2 * inst.channel_count) == 0
+    result, data = audiocore.get_buffer(inst.output)
+    assert data.nbytes and data.nbytes % (2 * inst.channel_count) == 0
 
 
 RACK_VOICES = tuple(name for name in adapter.ALL if name not in adapter.SAMPLERS)
@@ -128,9 +128,9 @@ def test_the_pull_is_signed_16_bit_pcm_of_the_requested_size():
     assert (out.sample_rate, out.channel_count, out.bits_per_sample) == (48000, 2, 16)
     assert out.samples_signed is True
     result, data = audiocore.get_buffer(out)
-    assert len(data) == 128 * 2 * 2
+    assert data.nbytes == 128 * 2 * 2
     mono = adapter.create(48000, 1, voice="mono_one", voices=2, buffer_frames=128)
-    assert len(audiocore.get_buffer(mono.output)[1]) == 128 * 2
+    assert audiocore.get_buffer(mono.output)[1].nbytes == 128 * 2
 
 
 def test_output_is_stable_and_silent_until_a_note():

@@ -49,7 +49,7 @@ for block in range(HOLD_BLOCKS + RELEASE_BLOCKS):
         for note in CHORD:
             inst.note_off(note)
     inst.fill()
-    _, data = audiocore.get_buffer(inst.output, False, 0)
+    _, data = audiocore.get_buffer(inst.output)
     pcm += bytes(data)
 inst.deinit()
 
