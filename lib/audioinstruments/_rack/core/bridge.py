@@ -30,6 +30,7 @@ to drain. The bridge then uses ``audiocore.get_buffer`` for each block.
 """
 
 import array
+import sys
 
 import audiocore
 import audiofilters
@@ -366,7 +367,12 @@ class OscillatorBridge:
         # this block's outputs: waveform flag and buffer, filled in place
         self._flags = [0, 0, 0, 0]
         self._bufs = [None, None, None, None]
-        self._out = bytearray(n * 4)
+        # Slice assignment needs matching item sizes. CircuitPython returns
+        # int16 samples from get_buffer(). The other runtimes return bytes.
+        if sys.implementation.name == "circuitpython":
+            self._out = array.array("h", bytes(n * 4))
+        else:
+            self._out = bytearray(n * 4)
         out_view = np.frombuffer(self._out, dtype=INT16_DTYPE)
         self._out_l = out_view[0::2]
         self._out_r = out_view[1::2]

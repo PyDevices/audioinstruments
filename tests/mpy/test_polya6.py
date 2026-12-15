@@ -8,6 +8,7 @@ import gc
 
 import audiocore
 import audioinstruments._rack.adapter as adapter
+import audioinstruments._rack.core.bridge as bridge
 from audioinstruments._rack.core import signal
 from audioinstruments._rack.core.rack import Rack
 from audioinstruments._rack.modules.midi_cv import MidiCVModule
@@ -145,6 +146,21 @@ def test_assign_modes():
     inst.program_change(0)  # Init: poly, cycle
     assert inst.voice_pool.mono is False and inst.voice_pool.order == "cycle"
     inst.deinit()
+
+
+def test_rack_oscillators_play_through_get_buffer():
+    """CircuitPython hands the oscillator bridge a view of int16 samples."""
+    offline = bridge._OFFLINE
+    bridge._OFFLINE = False
+    try:
+        inst = adapter.create(48000, voice="polya6", engine="rack", voices=1)
+        try:
+            inst.note_on(48, 100)
+            assert pulled_peak(inst, 4) > 0
+        finally:
+            inst.deinit()
+    finally:
+        bridge._OFFLINE = offline
 
 
 def test_cores_are_nodes():
