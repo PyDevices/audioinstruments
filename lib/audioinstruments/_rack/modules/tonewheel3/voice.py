@@ -164,9 +164,9 @@ class Tonewheel3Voice(Module):
         b_osc, b_perc, b_tone = f.buffer(), f.buffer(), f.buffer()
         self._n_osc = f.add(ag.OSC, (None, None, None, None), b_osc)
         f.set(self._n_osc, ag.OSC_WAVEFORM, 8)
-        f.set(self._n_osc, ag.OSC_LEVEL, 0.25)
         self._n_perc = f.add(ag.VCA, (b_osc, env, None), b_perc)
         f.set(self._n_perc, ag.VCA_SELECT, 0.0)
+        f.set(self._n_perc, ag.VCA_GAIN, PERC_OSC_SCALE * PERC_LEVEL)
 
         self._n_tone = f.add(ag.WAVETABLE, (None, gate, b_perc), b_tone)
 
@@ -285,5 +285,7 @@ class Tonewheel3Voice(Module):
         )
         h = harmonics[PERC_FOOTAGE[1 if params["perc_harmonic"] >= 0.5 else 0]]
         f.set(self._n_osc, ag.OSC_FREQUENCY, pitch_hz * 0.5 * h)
-        f.set(self._n_perc, ag.VCA_GAIN, PERC_OSC_SCALE * PERC_LEVEL if perc_on else 0.0)
+        # This oscillator feeds only the percussion VCA. Mute it at the source
+        # so the kernel can advance its phase without rendering the sine.
+        f.set(self._n_osc, ag.OSC_LEVEL, 0.25 if perc_on else 0.0)
         f.set(self._n_click, ag.VCA_GAIN, params["click"] / 10.0 * KeyClickCore.LEVEL * CLICK_GAIN)
