@@ -36,6 +36,15 @@ changed (notes, knobs, voices going quiet) to the graph as one batch at the
 top of a block. A note lands at the next block after the turn that played it.
 """
 
+from audiocomponent import Component as _Component
+from audiocomponent import bounded_midi as _bounded_midi
+from audiocomponent import check_note_id as _note_id
+from audiocomponent import check_sample_position as _sample_position
+from audiocomponent import midi_channel as _channel
+from audiocomponent import midi_value as _midi_value
+from audiocomponent import pitch_bend as _pitch_bend
+from audiocomponent import program_index as _program_index
+from audiocomponent import static_transport as _static_transport
 from audiodev import pump
 
 from .core.poly import VoicePool
@@ -415,34 +424,6 @@ def _kit_voices(patch, sounds, count):
         )
 
 
-def _midi_value(value, name, high=127):
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ValueError("%s must be an integer from 0 through %d" % (name, high))
-    if not 0 <= value <= high:
-        raise ValueError("%s must be from 0 through %d" % (name, high))
-    return value
-
-
-def _channel(value):
-    return _midi_value(value, "channel", 15)
-
-
-def _note_id(value):
-    if isinstance(value, bool) or not isinstance(value, int) or value < -1:
-        raise ValueError("note_id must be -1 or a non-negative integer")
-    return value
-
-
-def _sample_position(value):
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ValueError("sample_position must be a non-negative integer")
-    return value
-
-
-def _bounded_midi(value):
-    return min(127.0, max(0.0, float(value)))
-
-
 class _PullSource:
     """The object audiodsp pulls on CPython: the rack renders inside the pull."""
 
@@ -527,7 +508,7 @@ def kit_pads(patch, pad_map=None, strict_pads=False):
     return table
 
 
-class Instrument:
+class Instrument(_Component):
     """A live polyphonic instrument implementing the audio component API.
 
     Build it with ``create()``. The options are ``voice`` (a name in
@@ -568,6 +549,8 @@ class Instrument:
     ``(key, key)`` pairs) replaces it with your own table, each key sounding
     the kit key it names. The two cannot be combined.
     """
+
+    _kind = "instrument"
 
     def __init__(
         self,
@@ -758,10 +741,6 @@ class Instrument:
 
     # -- the component surface ------------------------------------------------------
 
-    def _check_live(self):
-        if self._deinited:
-            raise RuntimeError("instrument has been deinitialized")
-
     @property
     def engine(self):
         """``"graph"`` when the rack is compiled to one ``audiograph`` graph, else ``"rack"``."""
@@ -774,22 +753,6 @@ class Instrument:
         return self._pool.awake
 
     @property
-    def output(self):
-        """What audiodsp pulls. Stable for the life of the instrument."""
-        self._check_live()
-        return self._output
-
-    @property
-    def sample_rate(self):
-        self._check_live()
-        return self._sample_rate
-
-    @property
-    def channel_count(self):
-        self._check_live()
-        return self._channel_count
-
-    @property
     def latency_samples(self):
         """Frames the patch delays its sound by (a chorus adds some); 0 for most,
         and 0 for a graph, whose nodes run at the block."""
@@ -797,12 +760,6 @@ class Instrument:
         if self._compiled is not None:
             return 0
         return getattr(self.patch, "LATENCY_SAMPLES", 0)
-
-    @property
-    def tail_samples(self):
-        """None: how long a release rings depends on the patch."""
-        self._check_live()
-        return None
 
     @property
     def capabilities(self):
@@ -814,11 +771,6 @@ class Instrument:
             "channel_pressure",
             "poly_pressure",
         )
-
-    @property
-    def patch_index(self):
-        self._check_live()
-        return self._patch_index
 
     @property
     def macro_labels(self):
@@ -971,7 +923,7 @@ class Instrument:
 
     def pitch_bend(self, value, channel=0, sample_position=0):
         self._check_live()
-        value = _midi_value(value, "pitch bend", 16383)
+        value = _pitch_bend(value)
         _channel(channel)
         self._at(
             _sample_position(sample_position), self._midi.pitch_bend, (value - 8192.0) / 8192.0
@@ -1058,8 +1010,7 @@ class Instrument:
 
     def program_change(self, index, channel=0, note_id=-1, sample_position=0):
         self._check_live()
-        if isinstance(index, bool) or not isinstance(index, int) or index < 0:
-            raise ValueError("program index must be a non-negative integer")
+        _program_index(index)
         _channel(channel)
         _note_id(note_id)
         sample_position = _sample_position(sample_position)
@@ -1099,10 +1050,6 @@ class Instrument:
         """Change to patch ``index``'s cables, if they differ; that swaps in a new graph."""
         if self.patch.cables_differ(index):
             self._swap(self.patch.plug_patch, (self._pool, index))
-
-    def transport_changed(self):
-        """Nothing in the voices follows tempo yet."""
-        self._check_live()
 
     def reset(self):
         """Every note off and parked, every module's state cleared, patch 0."""
@@ -1295,10 +1242,6 @@ def graph_available():
     except ImportError:
         return False
     return True
-
-
-def _static_transport():
-    return (False, 0.0, 120.0, 4, 4)
 
 
 def create(sample_rate, channel_count=2, transport=None, **options):

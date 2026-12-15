@@ -20,6 +20,16 @@ keys it answers are the ones it has a voice for, plus a table saying which
 voice each other pad key sounds.
 """
 
+from audiocomponent import Component as _Component
+from audiocomponent import bounded_midi as _bounded_midi
+from audiocomponent import check_note_id as _note_id
+from audiocomponent import check_sample_position as _sample_position
+from audiocomponent import midi_channel as _channel
+from audiocomponent import midi_value as _midi_value
+from audiocomponent import pitch_bend as _pitch_bend
+from audiocomponent import program_index as _program_index
+from audiocomponent import static_transport
+
 EVENT_NOTE_ON = 1
 EVENT_NOTE_OFF = 2
 EVENT_POLY_PRESSURE = 3
@@ -29,11 +39,6 @@ EVENT_PARAMETER = 6
 EVENT_CHANNEL_PRESSURE = 7
 EVENT_TRANSPORT = 8
 EVENT_PROGRAM_CHANGE = 9
-
-
-def static_transport():
-    """Default transport: stopped at the origin, 120 bpm, 4/4."""
-    return (False, 0.0, 120.0, 4, 4)
 
 
 def key_of(channel, note_id, pitch):
@@ -46,7 +51,7 @@ def node(obj):
     return getattr(obj, "output", obj)
 
 
-class Instrument:
+class Instrument(_Component):
     """A live instrument implementing the audio component API.
 
     ``handle_event(event_type, channel, note_id, data0, value0, value1,
@@ -55,6 +60,8 @@ class Instrument:
     program 0 is the sound a fresh instrument makes. ``output`` is the audio
     node a host plays.
     """
+
+    _kind = "instrument"
 
     def __init__(
         self,
@@ -103,40 +110,6 @@ class Instrument:
         self._deinited = False
         self.program_change(0)
 
-    def _check_live(self):
-        if self._deinited:
-            raise RuntimeError("instrument has been deinitialized")
-
-    @property
-    def output(self):
-        self._check_live()
-        return self._output
-
-    @property
-    def sample_rate(self):
-        self._check_live()
-        return self._sample_rate
-
-    @property
-    def channel_count(self):
-        self._check_live()
-        return self._channel_count
-
-    @property
-    def latency_samples(self):
-        self._check_live()
-        return self._latency_samples
-
-    @property
-    def tail_samples(self):
-        self._check_live()
-        return self._tail_samples
-
-    @property
-    def capabilities(self):
-        self._check_live()
-        return self._capabilities
-
     @property
     def voices(self):
         """How many notes it can sound at once; past it, a new note takes a
@@ -150,11 +123,6 @@ class Instrument:
         no pad table is substituting a near neighbour for the rest."""
         self._check_live()
         return not self._pads
-
-    @property
-    def patch_index(self):
-        self._check_live()
-        return self._patch_index
 
     @property
     def refused(self):
@@ -312,20 +280,13 @@ class Instrument:
         channel = _channel(channel)
         note_id = _note_id(note_id)
         sample_position = _sample_position(sample_position)
-        if isinstance(index, bool) or not isinstance(index, int):
-            raise ValueError("program index must be a non-negative integer")
-        if index < 0:
-            raise ValueError("program index must be non-negative")
+        _program_index(index)
         patch = self.patches.get(index)
         if patch is None:
             return
         for macro_index, macro_value in enumerate(patch[1]):
             self._set_macro(macro_index, macro_value, channel, note_id, sample_position, False)
         self._patch_index = index
-
-    def transport_changed(self):
-        """The host's transport may have changed. Nothing here follows tempo."""
-        self._check_live()
 
     def reset(self):
         self._check_live()
@@ -392,50 +353,3 @@ def _tail_value(value):
     if value is None:
         return None
     return _nonnegative_int(value, "tail_samples")
-
-
-def _midi_value(value, name):
-    # A plain int, as nearly every caller sends, skips the two isinstance()
-    # calls: a note-on makes five of these checks.
-    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
-        raise ValueError("%s must be an integer from 0 through 127" % name)
-    if not 0 <= value <= 127:
-        raise ValueError("%s must be from 0 through 127" % name)
-    return value
-
-
-def _bounded_midi(value):
-    value = float(value)
-    return min(127.0, max(0.0, value))
-
-
-def _pitch_bend(value):
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ValueError("pitch bend must be an integer from 0 through 16383")
-    if not 0 <= value <= 16383:
-        raise ValueError("pitch bend must be from 0 through 16383")
-    return value
-
-
-def _channel(value):
-    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
-        raise ValueError("channel must be an integer from 0 through 15")
-    if not 0 <= value <= 15:
-        raise ValueError("channel must be from 0 through 15")
-    return value
-
-
-def _note_id(value):
-    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
-        raise ValueError("note_id must be -1 or a non-negative integer")
-    if value < -1:
-        raise ValueError("note_id must be -1 or non-negative")
-    return value
-
-
-def _sample_position(value):
-    if type(value) is not int and (isinstance(value, bool) or not isinstance(value, int)):
-        raise ValueError("sample_position must be a non-negative integer")
-    if value < 0:
-        raise ValueError("sample_position must be non-negative")
-    return value
