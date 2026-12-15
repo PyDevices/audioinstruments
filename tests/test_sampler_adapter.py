@@ -248,7 +248,7 @@ def pull_pool(pool, count):
 
     chunks = []
     for _ in range(count):
-        result, data = audiocore.get_buffer(pool.output, False, 0)
+        result, data = audiocore.get_buffer(pool.output)
         chunks.append(np.frombuffer(bytes(data), dtype=np.int16))
     return np.concatenate(chunks)
 
