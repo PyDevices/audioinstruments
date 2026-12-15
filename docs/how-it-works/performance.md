@@ -21,13 +21,11 @@ events, warms up for 50 blocks and takes the median of five runs of 200
 blocks, on [the desktop above](#the-desktop-the-figures-come-from) with
 audiodsp 0.6.7.
 
-These tables predate the oscillator and ladder nodes. The VCO and the four
-ladders now run on audiodsp's `audiovoices.Oscillator` and
-`audiotone.Ladder` (audiodsp 0.6.8), and the numbers here are what the
-Python cores cost: the same cores (`PythonOscillatorCore` and
-`PythonLadderCore`) still run with an older audiodsp or a block over 256
-frames. `tests/mpy/bench.py` times the two cores alone, in Python and on the
-node, so you can measure the difference on your own machine.
+These tables predate the oscillator, ladder and two-pole nodes. The VCO
+now runs on `audiovoices.Oscillator`, the ladders on `audiotone.Ladder` and
+the two-poles on `audiograph.TWOPOLE`. Run `tests/mpy/bench.py cores` to
+time the oscillator and ladder on your machine. It also times the Python
+oscillator for comparison.
 
 | # | Movement | CPython µs | of budget | MicroPython (x86) µs | of budget |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -64,8 +62,8 @@ eight grains, the heaviest Python in the rack.
 
 With the Python cores, what costs the most is the per-sample Python: the
 PolyBLEP oscillators (every voice has two or three), the ladder filters and
-the two-poles. On audiodsp 0.6.8 the oscillators and ladders are nodes, and
-the two-poles, the acid filter and the grain engine are what is left.
+the two-poles. The rack now runs all three on nodes. The acid filter and
+the grain engine still run per sample in Python.
 Movements whose sound is made by audiodsp nodes and vector CV are cheap on
 both interpreters (ModalResonator, MacroOscillator, WestCoast0, Acid303).
 

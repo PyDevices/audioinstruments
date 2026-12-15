@@ -857,28 +857,12 @@ def test_the_planted_faults_leave_the_clean_comparison_passing(tone_noise):
     assert np.abs(glide_curve("rack", 0.1) - glide_curve("graph", 0.1)).max() <= 1.0
 
 
-def test_auto_stays_on_the_rack_without_overdrive():
-    # CircuitPython's audiograph has no OVERDRIVE; the output then has no fragment
-    import os
-    import subprocess
-    import sys
+def test_a_missing_overdrive_node_names_the_requirement(monkeypatch):
+    import audiograph
 
-    code = (
-        "import sys, types\n"
-        "import audiograph\n"
-        "fake = types.ModuleType('audiograph')\n"
-        "fake.__dict__.update({k: v for k, v in audiograph.__dict__.items()"
-        " if not k.startswith('OVERDRIVE')})\n"
-        "sys.modules['audiograph'] = fake\n"
-        "from audioinstruments._rack import adapter\n"
-        "print(adapter.create(48000, voice='polya6', engine='auto').engine)\n"
-    )
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    env = dict(os.environ, PYTHONPATH=os.path.join(root, "lib"))
-    out = subprocess.run(
-        [sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=120
-    )
-    assert out.stdout.strip() == "rack", out.stderr
+    monkeypatch.delattr(audiograph, "OVERDRIVE")
+    with pytest.raises(ImportError, match=r"audiograph\.OVERDRIVE"):
+        adapter.create(48000, voice="polya6", engine="auto", output="pull")
 
 
 def test_auto_stays_on_the_rack_when_the_graph_has_no_room(monkeypatch):
@@ -886,7 +870,11 @@ def test_auto_stays_on_the_rack_when_the_graph_has_no_room(monkeypatch):
     # and every module has its own reset() back
     import audiograph
 
+    graph = audiograph.Graph
+
     def full(*args, **kwargs):
+        if kwargs.get("nodes") == 1:  # each rack overdrive still fits
+            return graph(*args, **kwargs)
         raise MemoryError
 
     monkeypatch.setattr(audiograph, "Graph", full)

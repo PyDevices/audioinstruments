@@ -24,8 +24,8 @@ What matches to how many counts, and why:
   top, a low cutoff, a loud sustain, a slow attack) it turns that rounding into
   short stretches a sample or two out of step: up to 320 counts (1% of full
   scale) on under 5% of the samples, and an rms difference under 1% of the
-  level. Rounding the rack's own filter input to counts takes the same note
-  from 57 counts apart to 2, so the difference is the wire, not the filter.
+  level. Both paths use the same filter and round the envelope to the
+  graph wire before mixing its cutoff CV.
 * Over a phrase with voice steals the held chord matches to 64 counts, rms under
   1% of the level: its keys run up to 8 kHz, where the filter clips hardest.
 * After a release the two park a voice at different times. The rack's voice
@@ -161,13 +161,12 @@ def test_the_hybrid_mono_compiles_to_a_graph():
     assert adapter.create(48000, voice="hybrid_mono", engine="rack").engine == "rack"
 
 
-def test_an_audiograph_without_the_cmos_filter_leaves_the_voice_on_the_rack(monkeypatch):
+def test_a_missing_twopole_node_names_the_requirement(monkeypatch):
     import audiograph
 
     monkeypatch.delattr(audiograph, "TWOPOLE")
-    inst = adapter.create(48000, voice="hybrid_mono", engine="auto", output="pull")
-    assert inst.engine == "rack"
-    inst.deinit()
+    with pytest.raises(ImportError, match=r"audiograph\.TWOPOLE"):
+        adapter.create(48000, voice="hybrid_mono", engine="auto", output="pull")
 
 
 # -- the voice --------------------------------------------------------------------------

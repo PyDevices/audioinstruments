@@ -24,7 +24,7 @@ from audioinstruments._rack.dsp import (
     WavefolderCore,
     resonance_to_q,
 )
-from audioinstruments._rack.dsp.ladder import PRESETS, NodeLadderCore, PythonLadderCore
+from audioinstruments._rack.dsp.ladder import PRESETS
 
 N = 64
 SR = DEFAULT_SAMPLE_RATE
@@ -79,14 +79,6 @@ def test_ladder_attenuates_and_stays_finite(model):
     assert closed_level < open_level * 0.3
 
 
-def _cores():
-    """The ladder cores this audiodsp can run: Python always, the node when there is one."""
-    cores = [PythonLadderCore]
-    if LadderCore is NodeLadderCore:
-        cores.append(NodeLadderCore)
-    return cores
-
-
 def _sine_gain_db(core, freq, block=N, amp=0.05, blocks=80, **settings):
     """What a sine of ``freq`` comes out at, in dB, once the filter has settled."""
     src, out = create_buffer(block), create_buffer(block)
@@ -97,8 +89,8 @@ def _sine_gain_db(core, freq, block=N, amp=0.05, blocks=80, **settings):
     return 20.0 * math.log10(max(rms(out) / (amp / math.sqrt(2.0)), 1e-9))
 
 
-def _slope_db_per_octave(cls, model, **settings):
-    core = cls(SR, model)
+def _slope_db_per_octave(model, **settings):
+    core = LadderCore(SR, model)
     low = _sine_gain_db(core, 2000.0, cutoff_hz=1000.0, **settings)
     core.reset()
     high = _sine_gain_db(core, 4000.0, cutoff_hz=1000.0, **settings)
@@ -107,82 +99,82 @@ def _slope_db_per_octave(cls, model, **settings):
 
 @pytest.mark.parametrize("model", sorted(PRESETS))
 def test_two_poles_roll_off_at_12_db_and_the_preset_tap_at_24(model):
-    for cls in _cores():
-        four = _slope_db_per_octave(cls, model, poles=4)
-        two = _slope_db_per_octave(cls, model, poles=2)
-        assert 9.0 < two < 14.0, (cls.__name__, model, two)
-        assert 19.0 < four < 26.0, (cls.__name__, model, four)
+    four = _slope_db_per_octave(model, poles=4)
+    two = _slope_db_per_octave(model, poles=2)
+    assert 9.0 < two < 14.0, (model, two)
+    assert 19.0 < four < 26.0, (model, four)
 
 
 @pytest.mark.parametrize("model", sorted(PRESETS))
 def test_no_poles_is_the_presets_own_tap(model):
     own = 3 if model == "diode" else 4
-    for cls in _cores():
-        a, b = create_buffer(N), create_buffer(N)
-        x, y = cls(SR, model), cls(SR, model)
-        src = create_buffer(N)
-        for blk in range(30):
-            for i in range(N):
-                src[i] = 0.2 * math.sin(2.0 * math.pi * 700.0 * (blk * N + i) / SR)
-            x.render(N, src, a, cutoff_hz=900.0, resonance=0.4)
-            y.render(N, src, b, cutoff_hz=900.0, resonance=0.4, poles=own)
-            assert [float(v) for v in a] == [float(v) for v in b], (cls.__name__, blk)
+    a, b = create_buffer(N), create_buffer(N)
+    x, y = LadderCore(SR, model), LadderCore(SR, model)
+    src = create_buffer(N)
+    for blk in range(30):
+        for i in range(N):
+            src[i] = 0.2 * math.sin(2.0 * math.pi * 700.0 * (blk * N + i) / SR)
+        x.render(N, src, a, cutoff_hz=900.0, resonance=0.4)
+        y.render(N, src, b, cutoff_hz=900.0, resonance=0.4, poles=own)
+        assert [float(v) for v in a] == [float(v) for v in b], blk
 
 
 def test_poles_outside_one_to_four_are_refused():
-    for cls in _cores():
-        core = cls(SR, "transistor")
-        src, out = create_buffer(N), create_buffer(N)
-        for bad in (0, 5, -1, 2.5, "2"):
-            with pytest.raises(ValueError):
-                core.render(N, src, out, poles=bad)
+    core = LadderCore(SR, "transistor")
+    src, out = create_buffer(N), create_buffer(N)
+    for bad in (0, 5, -1, 2.5, "2"):
+        with pytest.raises(ValueError):
+            core.render(N, src, out, poles=bad)
 
 
-@pytest.mark.parametrize("model", ["clean", "cem3320"])
-def test_the_node_and_the_python_core_agree_at_two_poles(model):
-    if LadderCore is not NodeLadderCore:
-        pytest.skip("no audiotone node")
-    for poles in (2, 4):
-        for freq in (250.0, 1000.0, 2000.0, 4000.0):
-            settings = dict(cutoff_hz=1000.0, resonance=0.5, poles=poles)
-            node = _sine_gain_db(NodeLadderCore(SR, model), freq, **settings)
-            python = _sine_gain_db(PythonLadderCore(SR, model), freq, **settings)
-            assert abs(node - python) < 0.5, (model, poles, freq, node, python)
+@pytest.mark.parametrize("poles", [2, 4])
+@pytest.mark.parametrize("big,chunk", [(512, 256), (450, 225)])
+def test_large_blocks_keep_ladder_state_and_cutoff_modulation(poles, big, chunk):
+    a, b, src, cv = (create_buffer(big) for _ in range(4))
+    whole, split = LadderCore(SR, "clean"), LadderCore(SR, "clean")
+    for i in range(big):
+        src[i] = 0.2 * math.sin(2.0 * math.pi * 3000.0 * i / SR)
+        cv[i] = 0.1 * i / big
+    for _ in range(2):
+        whole.render(big, src, a, cutoff_cv=cv, poles=poles)
+        for i in range(0, big, chunk):
+            split.render(
+                chunk,
+                src[i : i + chunk],
+                b[i : i + chunk],
+                cutoff_cv=cv[i : i + chunk],
+                poles=poles,
+            )
+        assert list(a) == list(b)
 
 
-def test_a_block_too_big_for_the_node_keeps_the_slope():
-    # NodeLadderCore hands blocks past a node's size to the Python core
-    big = 512
-    for poles in (2, 4):
-        a, b = create_buffer(big), create_buffer(big)
-        src = create_buffer(big)
-        for i in range(big):
-            src[i] = 0.2 * math.sin(2.0 * math.pi * 3000.0 * i / SR)
-        NodeLadderCore(SR, "clean").render(big, src, a, cutoff_hz=1000.0, poles=poles)
-        PythonLadderCore(SR, "clean").render(big, src, b, cutoff_hz=1000.0, poles=poles)
-        assert [float(v) for v in a] == [float(v) for v in b]
+def test_a_missing_ladder_names_the_required_node(monkeypatch):
+    import audiotone
+
+    monkeypatch.delattr(audiotone, "Ladder")
+    with pytest.raises(ImportError, match=r"audiotone\.Ladder"):
+        LadderCore(SR)
 
 
 def test_switching_the_slope_while_a_note_plays_takes_effect_at_once():
-    for cls in _cores():
-        core = cls(SR, "cem3320")
-        src, out = create_buffer(N), create_buffer(N)
-        levels = {}
-        for poles in (4, 2, 4):
-            for blk in range(40):
-                for i in range(N):
-                    src[i] = 0.1 * math.sin(2.0 * math.pi * 3000.0 * (blk * N + i) / SR)
-                core.render(N, src, out, cutoff_hz=1000.0, resonance=0.3, poles=poles)
-            assert finite(out)
-            levels.setdefault(poles, []).append(rms(out))
-        # 3 kHz is a harmonic of the cutoff past where 12 dB and 24 dB part ways
-        assert levels[2][0] > levels[4][0] * 4.0, cls.__name__
-        assert levels[4][1] == pytest.approx(levels[4][0], rel=0.05), cls.__name__
+    core = LadderCore(SR, "cem3320")
+    src, out = create_buffer(N), create_buffer(N)
+    levels = {}
+    for poles in (4, 2, 4):
+        for blk in range(40):
+            for i in range(N):
+                src[i] = 0.1 * math.sin(2.0 * math.pi * 3000.0 * (blk * N + i) / SR)
+            core.render(N, src, out, cutoff_hz=1000.0, resonance=0.3, poles=poles)
+        assert finite(out)
+        levels.setdefault(poles, []).append(rms(out))
+    # 3 kHz is a harmonic of the cutoff past where 12 dB and 24 dB part ways
+    assert levels[2][0] > levels[4][0] * 4.0
+    assert levels[4][1] == pytest.approx(levels[4][0], rel=0.05)
 
 
-def _ring(cls, model, resonance, poles, blocks=200):
+def _ring(model, resonance, poles, blocks=200):
     """Nudge the filter once, then feed it silence; return what is left of the ring."""
-    core = cls(SR, model)
+    core = LadderCore(SR, model)
     src, out = create_buffer(N), create_buffer(N)
     src[0] = 0.4
     settings = dict(cutoff_hz=1000.0, resonance=resonance, poles=poles)
@@ -198,54 +190,38 @@ def _ring(cls, model, resonance, poles, blocks=200):
 
 @pytest.mark.parametrize("poles", [4, 2])
 def test_full_resonance_rings_on_its_own_at_either_slope_and_stays_in_range(poles):
-    for cls in _cores():
-        level, peak, core = _ring(cls, "cem3320", 1.0, poles)
-        assert level > 0.05, (cls.__name__, poles, level)
-        assert peak <= 1.0, (cls.__name__, poles, peak)  # the wire's own limit
-        # the ring is the loop's: a reset stops it, and a lower setting does not start one
-        core.reset()
-        src, out = create_buffer(N), create_buffer(N)
-        core.render(N, src, out, cutoff_hz=1000.0, resonance=1.0, poles=poles)
-        assert rms(out) < 1e-3, (cls.__name__, poles)
-        assert _ring(cls, "cem3320", 0.5, poles)[0] < 1e-3, (cls.__name__, poles)
+    level, peak, core = _ring("cem3320", 1.0, poles)
+    assert level > 0.05, (poles, level)
+    assert peak <= 1.0, (poles, peak)  # the wire's own limit
+    # the ring is the loop's: a reset stops it, and a lower setting does not start one
+    core.reset()
+    src, out = create_buffer(N), create_buffer(N)
+    core.render(N, src, out, cutoff_hz=1000.0, resonance=1.0, poles=poles)
+    assert rms(out) < 1e-3, poles
+    assert _ring("cem3320", 0.5, poles)[0] < 1e-3, poles
 
 
 @pytest.mark.parametrize("model", sorted(PRESETS))
 @pytest.mark.parametrize("poles", [4, 2])
 def test_a_loud_input_at_full_resonance_stays_finite_at_either_slope(model, poles):
-    for cls in _cores():
-        core = cls(SR, model)
-        src, out = create_buffer(N), create_buffer(N)
-        osc = OscillatorCore(SR)
-        for _ in range(60):
-            osc.render(N, base_freq_hz=110.0, saw=src)
-            core.render(N, src, out, cutoff_hz=600.0, resonance=1.0, drive=4.0, poles=poles)
-            assert finite(out)
-            assert max(abs(float(v)) for v in out) <= 2.0
-
-
-def _per_sample_ladder():
-    from audioinstruments._rack.dsp.ladder import NodeLadderCore
-
-    if LadderCore is not NodeLadderCore:
-        pytest.skip("no audiotone node")
-    import audiotone
-
-    if not hasattr(audiotone.Ladder, "modulate"):
-        pytest.skip("this audiotone has no cutoff input")
-    return NodeLadderCore
+    core = LadderCore(SR, model)
+    src, out = create_buffer(N), create_buffer(N)
+    osc = OscillatorCore(SR)
+    for _ in range(60):
+        osc.render(N, base_freq_hz=110.0, saw=src)
+        core.render(N, src, out, cutoff_hz=600.0, resonance=1.0, drive=4.0, poles=poles)
+        assert finite(out)
+        assert max(abs(float(v)) for v in out) <= 2.0
 
 
 @pytest.mark.parametrize("poles", [4, 2])
 def test_ladder_cutoff_cv_is_the_cutoff_it_names(poles):
-    # A constant CV through the node's cutoff input lands where the block
-    # path's pitch_to_frequency puts it: 0.1 an octave, times mod_depth.
-    core = _per_sample_ladder()
+    # The cutoff CV raises pitch by one octave per 0.1, times mod_depth.
     osc = OscillatorCore(SR)
     saw = create_buffer(N)
     a, b = create_buffer(N), create_buffer(N)
     cv = create_buffer(N, 0.15)
-    by_cv, by_hz = core(SR), core(SR)
+    by_cv, by_hz = LadderCore(SR), LadderCore(SR)
     worst = 0.0
     for _ in range(40):
         osc.render(N, base_freq_hz=220.0, saw=saw)
@@ -262,11 +238,10 @@ def test_ladder_cutoff_cv_past_the_rail_holds_at_the_top():
     # A cutoff CV past +2.0 (32768 counts on the int16 wire) used
     # to wrap to a large negative count and shut the filter. It clamps now,
     # so +2.5 and +3.0 render exactly what the rail itself does.
-    core = _per_sample_ladder()
     saw = create_buffer(N)
     outs = []
     for level in (32767.0 / 16384.0, 2.5, 3.0):
-        ladder = core(SR)
+        ladder = LadderCore(SR)
         cv = create_buffer(N, level)
         out = create_buffer(N)
         osc = OscillatorCore(SR)
@@ -328,14 +303,13 @@ def test_to_int16_rounds_half_away_from_zero(cast, monkeypatch):
 def test_ladder_reads_the_cutoff_cv_every_sample(poles):
     # A CV that steps mid-block moves the cutoff at the step, not at the
     # block's middle: the first half of the block matches the closed filter.
-    core = _per_sample_ladder()
     osc = OscillatorCore(SR)
     saw = create_buffer(N)
     a, b = create_buffer(N), create_buffer(N)
     closed = create_buffer(N, -0.2)
     stepped = create_buffer(N, -0.2)
     stepped[N // 4 :] = 0.3
-    x, y = core(SR), core(SR)
+    x, y = LadderCore(SR), LadderCore(SR)
     for _ in range(20):
         osc.render(N, base_freq_hz=220.0, saw=saw)
         x.render(N, saw, a, cutoff_hz=1000.0, cutoff_cv=closed, poles=poles)
@@ -351,11 +325,10 @@ def test_ladder_reads_the_cutoff_cv_every_sample(poles):
 
 def test_ladder_cutoff_cv_moves_the_two_pole_output_differently_from_the_four():
     # the CV reaches the filter whichever stage is the output, and the two taps are not the same
-    core = _per_sample_ladder()
     osc = OscillatorCore(SR)
     saw = create_buffer(N)
     cv = create_buffer(N, 0.2)
-    two, four = core(SR), core(SR)
+    two, four = LadderCore(SR), LadderCore(SR)
     a, b = create_buffer(N), create_buffer(N)
     for _ in range(20):
         osc.render(N, base_freq_hz=220.0, saw=saw)

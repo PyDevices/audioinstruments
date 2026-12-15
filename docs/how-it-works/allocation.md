@@ -70,15 +70,12 @@ frames, and `tests/mpy/test_bridge.py` pulls an audiodsp node under
 
 ## What still runs per sample
 
-These cores loop per sample in Python, because no vector form exists for a
-recursion with a nonlinearity inside it and audiodsp has no node that does
-the job at the rack's block size (see [audiodsp.md](audiodsp.md)):
+These cores loop per sample in Python. See [the rack and audiodsp](audiodsp.md)
+for the reasons each runs there.
 
 - `dsp/oscillator.py`: the wave blender, and the PolyBLEP VCO when audiodsp
   has no `audiovoices.Oscillator` (with it, the VCO is a node);
-- `dsp/ladder.py`: the acid filter, and the four ladders when audiodsp's
-  `audiotone.Ladder` takes no `buffer_size` (with it, they are a node);
-- `dsp/twopole.py`: the Sallen-Key pair and the CMOS filter;
+- `dsp/ladder.py` for the acid filter on the rack
 - `dsp/noise.py`: the pinking filter (white noise is one vector call);
 - `dsp/granular.py`: the grain engine;
 - `dsp/macro_oscillator.py`: six of the eight models;

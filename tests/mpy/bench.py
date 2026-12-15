@@ -10,8 +10,7 @@
 Prints microseconds per 64-frame block (the budget at 48 kHz is 1333 us)
 for each of the twenty demo patches, measured as the median of five runs
 of 200 blocks after 50 blocks of warm-up. Then it times the VCO and the
-ladder on their own, in Python and on audiodsp's nodes where the build has
-them. Results depend on the machine and
+ladder on their own, including the Python VCO. Results depend on the machine and
 the interpreter; docs/how-it-works/performance.md records one set and says where it was
 taken.
 """
@@ -67,14 +66,12 @@ def time_call(fn, blocks=200, runs=5):
 
 def cores():
     """One 64-frame block of the VCO (saw and pulse, with pitch, FM and sync
-    in) and of the transistor ladder, each in Python and on its node."""
+    in) and of the transistor ladder, both on audiodsp."""
     from audioinstruments._rack.core import create_buffer
     from audioinstruments._rack.dsp import (
         LadderCore,
-        NodeLadderCore,
         NodeOscillatorCore,
         OscillatorCore,
-        PythonLadderCore,
         PythonOscillatorCore,
     )
 
@@ -96,20 +93,9 @@ def cores():
             )
         )
         print("%-24s %9.0f" % (cls.__name__, us))
-    for cls, on in (
-        (PythonLadderCore, True),
-        (NodeLadderCore, LadderCore is NodeLadderCore),
-    ):
-        if not on:
-            print("%-24s %9s" % (cls.__name__, "no node"))
-            continue
-        ladder = cls(48000, "transistor")
-        us = time_call(
-            lambda ladder=ladder: ladder.render(
-                n, src, dst, cutoff_hz=800.0, cutoff_cv=cv, resonance=0.5
-            )
-        )
-        print("%-24s %9.0f" % (cls.__name__ + " transistor", us))
+    ladder = LadderCore(48000, "transistor")
+    us = time_call(lambda: ladder.render(n, src, dst, cutoff_hz=800.0, cutoff_cv=cv, resonance=0.5))
+    print("%-24s %9.0f" % (LadderCore.__name__ + " transistor", us))
 
 
 def main():

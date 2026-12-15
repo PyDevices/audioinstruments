@@ -5,9 +5,9 @@
 
 Cores on audiodsp: the VCO (OscillatorCore), the four ladders (LadderCore),
 BiquadFilter, MultimodeFilter, BBDDelayCore, BBDChorusCore, EnsembleCore, ReverbCore,
-SpringReverbCore, OverdriveCore, ModalResonatorCore, StringResonatorCore, the low-pass gates'
-filters and the macro oscillator's chord and VA models. Cores in Python: the wave
-blender, the acid filter and nonlinear two-pole filters, the
+ModalResonatorCore, StringResonatorCore, the low-pass gates' filters and the macro
+oscillator's chord and VA models. The graph supplies the spring, overdrive and
+nonlinear two-poles. Cores in Python: the acid filter, the wave blender, the
 envelope and function generators, the sequencers, noise, sample and hold,
 glide and the granular engine. docs/how-it-works/audiodsp.md says why each is where it is.
 """
@@ -21,7 +21,6 @@ _LAZY = {
     "BBDChorusCore": "chorus",
     "BBDDelayCore": "delay",
     "BiquadFilter": "biquad",
-    "CMOSFilterCore": "twopole",
     "DrumSequencerCore": "sequencers",
     "EdgeDetector": "blocks",
     "EnsembleCore": "ensemble",
@@ -40,18 +39,14 @@ _LAZY = {
     "NodeOscillatorCore": "oscillator",
     "NoiseGenerator": "noise",
     "OscillatorCore": "oscillator",
-    "OverdriveCore": "saturation",
+    "Overdrive": "saturation",
     "PolyrhythmEngine": "sequencers",
     "PulseTrain": "sequencers",
-    "PythonLadderCore": "ladder",
     "PythonOscillatorCore": "oscillator",
     "Ramp": "blocks",
     "ReverbCore": "reverb",
-    "SallenKeyHPFCore": "twopole",
-    "SallenKeyLPFCore": "twopole",
     "SampleAndHoldCore": "utility",
     "ShiftRegisterCore": "sequencers",
-    "SpringReverbCore": "reverb",
     "StepSequencerCore": "sequencers",
     "StringResonatorCore": "modal",
     "WaveBlenderCore": "oscillator",
@@ -61,7 +56,6 @@ _LAZY = {
     "bar_ratios": "modal",
     "damping_to_decay": "modal",
     "exp_segment": "blocks",
-    "fast_tanh": "ladder",
     "invert_into": "utility",
     "linear_segment": "blocks",
     "membrane_ratios": "modal",

@@ -4,8 +4,6 @@ The rack depends on [audiodsp](https://github.com/PyDevices/audiodsp), a
 port of CircuitPython's audio nodes plus nodes of its own, and on nothing
 else beyond numpy or ulab. This page says what the rack runs on audiodsp, what
 it keeps in Python and why, and what it would still like audiodsp to have.
-Everything here was checked against audiodsp 0.6.7 on CPython 3.12 and on
-the unix build of MicroPython 1.29 with the same modules compiled in.
 
 ## How the two fit together
 
@@ -23,6 +21,11 @@ pull goes through `audiopump.pull` and `drain` and allocates nothing.
 audiopump has one context, so a `pull()` while a player has the pump running
 would replace it and stop the player: while `audiopump.running()`, the bridge
 takes `audiocore.get_buffer()` instead, which allocates a buffer per pull.
+
+For nodes that live in `audiograph`, the rack uses `GraphBridge` in the same
+file. It writes the inputs, runs a single node and reads back one or two
+outputs. You need the corresponding graph node even with `engine="rack"`.
+If a node is missing, the import error names it.
 
 Two things decide what can live on audiodsp:
 
@@ -45,13 +48,15 @@ Two things decide what can live on audiodsp:
 | Rack core | audiodsp | Used by |
 | --- | --- | --- |
 | `OscillatorCore`, the PolyBLEP VCO (saw, pulse, triangle, sine) | `audiovoices.Oscillator` through `OscillatorBridge`: pitch, linear FM, PWM and sync go in as audio and are read per sample; one stereo node gives two waveforms from one phase | Patch2600, Modular100 VCO, Modular55 VCO, StateVariableMono, Duo20, WestCoastSynth, PinMatrix3, MonoOne, HybridMono, Semi32, DrumSynth, PolyrhythmSynth, Acid303 |
-| `LadderCore` (transistor, clean, Curtis, diode) | `audiotone.Ladder` at the rack's block size; the cutoff CV goes into the node's cutoff input and is read per sample (a node without that input, audiodsp 0.6.8 and earlier, moves the cutoff once a block); the clean preset's high-pass is a biquad in front; `render(poles=2)` takes the output two stages in, a 12 dB slope that still self-oscillates | Semi32, DrumSynth, PolyrhythmSynth, Modular55 low-pass, Patch2600, Modular100, PinMatrix3, MonoOne |
+| `LadderCore` (transistor, clean, Curtis, diode) | `audiotone.Ladder` reads cutoff CV every sample. The clean preset can put a high-pass biquad in front. With `render(poles=2)` the 12 dB slope still self-oscillates. | Semi32, DrumSynth, PolyrhythmSynth, Modular55 low-pass, Patch2600, Modular100, PinMatrix3, MonoOne and the polyphonic ladder voices |
+| Sallen-Key and CMOS filters | `audiograph.TWOPOLE` clips inside the feedback loop | Duo20 and HybridMono |
 | `BiquadFilter`, `MultimodeFilter` (LP, HP, notch, BP, and an LP-notch-HP morph) | `synthio.Biquad` inside `audiofilters.Filter`; cutoff and Q move per block | StateVariableMono, ParaphonicSynth, Modular55 high-pass (two in series), the low-pass gates, MacroOscillator's gate, WestCoast0's dynamics |
 | `BBDDelayCore` | `audiodelays.Echo` with a low-pass biquad in the feedback path and `freq_shift=True` | ParaphonicSynth |
 | `BBDChorusCore` | two `audiospace.FeedbackDelay` lines, one a side, swept per sample by a triangle table in antiphase (256-frame, so 256 frames of latency); optional `audiotone.Biquad` filters in front share that bridge | Poly106 output |
 | `EnsembleCore` | three `audiospace.FeedbackDelay` lines in `ChunkedBridge`s (256-frame, so 256 frames of latency), wet only, each swept per sample from a table of a slow and a fast sweep 120 degrees apart; two more bridges (a wire each) carry the dry source, which the on and off switch cross-fades with, and a bypass input, both as late as the lines. The number of lines and each line's rates, phase, side, level and mix are parameters | the string ensemble |
-| `ReverbCore`, `SpringReverbCore` | `audiofreeverb.Freeverb`; two with different room sizes make the stereo spring returns | Patch2600, PinMatrix3, GranularProcessor |
-| `OverdriveCore` | `audiofilters.Distortion` (OVERDRIVE, soft clip), then a HIGH_SHELF biquad as the tone control | ParaphonicSynth |
+| `ReverbCore` | `audiofreeverb.Freeverb` | PinMatrix3 and GranularProcessor |
+| Spring reverb | `audiograph.SPRING` takes a mono send and returns two Freeverb tanks with different room sizes | Patch2600 and its shared stereo return |
+| Overdrive | `audiograph.OVERDRIVE` applies soft clipping followed by a high shelf | ParaphonicSynth and PolyA6 |
 | `ModalResonatorCore` | `audiovoices.Bank` (256-frame) | ModalResonator models 0 and 2 |
 | `StringResonatorCore` | `audiospace.FeedbackDelay` as a tuned, damped loop (256-frame) | ModalResonator model 1 |
 | MacroOscillator's chord and virtual-analog models | `synthio.Synthesizer` with four `Note`s (256-frame) | MacroOscillator |
@@ -61,8 +66,7 @@ Two things decide what can live on audiodsp:
 | Rack core | Why not a node |
 | --- | --- |
 | The wave blender (`dsp/oscillator.py`) | Its morph between shapes has no node. |
-| The acid filter (`dsp/ladder.py`) | Its feedback is high-passed inside the loop, which `audiotone.Ladder` has no place for. |
-| The Sallen-Key and CMOS two-poles (`dsp/twopole.py`) | A clipper inside the loop; a biquad has none. |
+| The rack's acid filter (`dsp/ladder.py`) | The compiled voice uses `audiograph.ACID`. Its 16-bit wire changes quiet harmonics beyond the accepted tolerances on patches 2 and 5 in the rack. |
 | Envelope, function generators, LFO | CV generators that have to land in a float block; synthio's envelope is linear and lives inside a Note. All three are vector code, not loops. |
 | Sample and hold, glide, sequencers, RandomSequencer | audiodsp has no clocked sample-and-hold, slew limiter or clock logic (`audiotone.SampleHold` is a rational decimator). Vector code. |
 | Wavefolder | `audiotone.Waveshaper` takes an arbitrary curve but is a 256-frame node; `audiofilters.Distortion`'s WAVESHAPE mode is one fixed curve. The fold is three `sin` calls with `out=` (two in the WestCoast0). |
@@ -73,10 +77,9 @@ Two things decide what can live on audiodsp:
 
 ## What the rack still lacks in audiodsp
 
-The ladder at the caller's buffer size and the band-limited oscillator were
-the first two asks; both are in audiodsp 0.6.8. With an older audiodsp, or a
-block larger than 256 frames, `OscillatorCore` and `LadderCore` fall back to
-their Python versions (`PythonOscillatorCore`, `PythonLadderCore`).
+The oscillator can still use `PythonOscillatorCore` on an older build or
+a block larger than 256 frames. The ladder and graph bridge split larger
+blocks into equal parts and keep the same node for every part.
 
 In the order it would help:
 
@@ -86,9 +89,7 @@ In the order it would help:
    `audiocore.get_buffer` returns fresh bytes per block; `audiocore._borrow`
    does not but is private. MicroPython already has the copy-free
    `audiopump.pull`.
-3. **A spring reverb.** `audiospace.Tank` is a plate-style tank, and a
-   256-frame one; Patch2600 and PinMatrix3 make do with Freeverb.
-4. **Raw biquad coefficients** on `synthio.Biquad` or `audiotone.Biquad`, so a
+3. **Raw biquad coefficients** on `synthio.Biquad` or `audiotone.Biquad`, so a
    pinking filter or any designed section can run as a node instead of per
    sample.
 
