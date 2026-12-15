@@ -5,6 +5,7 @@
 
 import math
 
+import pytest
 from audioinstruments._rack.core.cable import Cable
 from audioinstruments._rack.core.rack import Rack
 from audioinstruments._rack.modules.midi_cv import MidiCVModule
@@ -68,9 +69,18 @@ def test_continuous_shape_blending():
     assert s_tri != s_sin
 
 
-def test_overdrive_and_delay():
-    """Verify overdrive saturation and BBD delay repeats."""
+@pytest.mark.parametrize("with_node", [True, False])
+def test_overdrive_and_delay(monkeypatch, with_node):
+    """Both overdrive paths feed the BBD delay."""
+    import audiograph
+    from audioinstruments._rack.dsp.saturation import GraphOverdrive, OverdriveCore
+
+    if not with_node:
+        monkeypatch.delattr(audiograph, "OVERDRIVE")
     paraphonic_synth = ParaphonicSynth("paraphonic_synth")
+    assert isinstance(
+        paraphonic_synth.overdrive_core, GraphOverdrive if with_node else OverdriveCore
+    )
     paraphonic_synth.set_param("od_drive", 0.8)
     paraphonic_synth.set_param("delay_repeats", 0.6)
     paraphonic_synth.set_param("delay_mix", 0.5)
@@ -84,6 +94,17 @@ def test_overdrive_and_delay():
     assert abs(paraphonic_synth.overdrive_out.buffer[0]) > 0.1
     assert abs(paraphonic_synth.delay_out.buffer[0]) > 0.05
     cable.disconnect()
+
+
+def test_an_overdrive_node_that_fails_to_build_reports_the_error(monkeypatch):
+    import audiograph
+
+    def broken_graph(**kwargs):
+        raise ImportError("graph construction failed")
+
+    monkeypatch.setattr(audiograph, "Graph", broken_graph)
+    with pytest.raises(ImportError, match="graph construction failed"):
+        ParaphonicSynth("paraphonic_synth")
 
 
 def test_patchbay_override():

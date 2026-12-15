@@ -75,7 +75,7 @@ for the reasons each runs there.
 
 - `dsp/oscillator.py`: the wave blender, and the PolyBLEP VCO when audiodsp
   has no `audiovoices.Oscillator` (with it, the VCO is a node);
-- `dsp/ladder.py` for the acid filter on the rack
+- `dsp/ladder.py`: the acid filter;
 - `dsp/noise.py`: the pinking filter (white noise is one vector call);
 - `dsp/granular.py`: the grain engine;
 - `dsp/macro_oscillator.py`: six of the eight models;

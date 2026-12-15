@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""HybridMono, Duo20 and PolyA6 in graph form on MicroPython: picked by default, and they play.
+"""HybridMono, Duo20 and PolyA6 play with or without the graph's OVERDRIVE node.
 
 Needs a build with ``audiograph``; every test skips (returns) without it.
 ``tests/test_graph_micropython.py`` holds each render to CPython's, byte for
@@ -46,16 +46,9 @@ def test_auto_picks_the_graph():
         assert inst.engine == "graph", (voice, inst.engine)
         inst.deinit()
     # PolyA6's sixteen voices fit the unix port's 8 MB heap now that audiograph
-    # takes its tables a page at a time. Both engines need OVERDRIVE.
-    if not OVERDRIVE:
-        try:
-            adapter.create(48000, voice="polya6")
-        except ImportError as exc:
-            assert "audiograph.OVERDRIVE" in str(exc)
-            return
-        raise AssertionError("missing OVERDRIVE")
+    # takes its tables a page at a time; a build without OVERDRIVE can't compile it
     inst = adapter.create(48000, voice="polya6")
-    assert inst.engine == "graph", inst.engine
+    assert inst.engine == ("graph" if OVERDRIVE else "rack"), inst.engine
     inst.deinit()
 
 
@@ -63,8 +56,6 @@ def test_every_patch_plays_and_parks_after():
     if not HAVE:
         return
     for voice in ("hybrid_mono", "duo20", "polya6"):
-        if voice == "polya6" and not OVERDRIVE:
-            continue
         inst = adapter.create(48000, voice=voice)
         for patch in range(len(inst.patches)):
             inst.program_change(patch)

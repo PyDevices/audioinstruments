@@ -857,12 +857,16 @@ def test_the_planted_faults_leave_the_clean_comparison_passing(tone_noise):
     assert np.abs(glide_curve("rack", 0.1) - glide_curve("graph", 0.1)).max() <= 1.0
 
 
-def test_a_missing_overdrive_node_names_the_requirement(monkeypatch):
+def test_auto_plays_on_the_rack_without_overdrive(monkeypatch):
     import audiograph
 
     monkeypatch.delattr(audiograph, "OVERDRIVE")
-    with pytest.raises(ImportError, match=r"audiograph\.OVERDRIVE"):
-        adapter.create(48000, voice="polya6", engine="auto", output="pull")
+    inst = adapter.create(48000, voice="polya6", engine="auto", output="pull")
+    assert inst.engine == "rack"
+    inst.patch.set_control(inst.voice_pool, "distortion", "light")
+    inst.note_on(60, 100)
+    assert np.abs(np.frombuffer(b"".join(inst._pull() for _ in range(20)), np.int16)).max() > 300
+    inst.deinit()
 
 
 def test_auto_stays_on_the_rack_when_the_graph_has_no_room(monkeypatch):

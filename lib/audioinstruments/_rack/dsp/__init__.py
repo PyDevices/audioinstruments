@@ -6,10 +6,11 @@
 Cores on audiodsp: the VCO (OscillatorCore), the four ladders (LadderCore),
 BiquadFilter, MultimodeFilter, BBDDelayCore, BBDChorusCore, EnsembleCore, ReverbCore,
 ModalResonatorCore, StringResonatorCore, the low-pass gates' filters and the macro
-oscillator's chord and VA models. The graph supplies the spring, overdrive and
-nonlinear two-poles. Cores in Python: the acid filter, the wave blender, the
-envelope and function generators, the sequencers, noise, sample and hold,
-glide and the granular engine. docs/how-it-works/audiodsp.md says why each is where it is.
+oscillator's chord and VA models. The graph supplies the spring and nonlinear
+two-poles, and overdrive where available. Cores in Python: the acid filter,
+the wave blender, the envelope and function generators, the sequencers, noise,
+sample and hold, glide and the granular engine. docs/how-it-works/audiodsp.md
+says why each is where it is.
 """
 
 from .._lazy import load as _load
@@ -39,7 +40,7 @@ _LAZY = {
     "NodeOscillatorCore": "oscillator",
     "NoiseGenerator": "noise",
     "OscillatorCore": "oscillator",
-    "Overdrive": "saturation",
+    "OverdriveCore": "saturation",
     "PolyrhythmEngine": "sequencers",
     "PulseTrain": "sequencers",
     "PythonOscillatorCore": "oscillator",

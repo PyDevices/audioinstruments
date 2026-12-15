@@ -24,8 +24,10 @@ takes `audiocore.get_buffer()` instead, which allocates a buffer per pull.
 
 For nodes that live in `audiograph`, the rack uses `GraphBridge` in the same
 file. It writes the inputs, runs a single node and reads back one or two
-outputs. You need the corresponding graph node even with `engine="rack"`.
-If a node is missing, the import error names it.
+outputs. The rack needs the graph's spring and two-pole nodes for the instruments
+that use them. If either is missing, the import error names it. Overdrive
+uses the graph node when available. On builds without it, including
+CircuitPython, the rack chains `audiofilters.Distortion` and a high shelf.
 
 Two things decide what can live on audiodsp:
 
