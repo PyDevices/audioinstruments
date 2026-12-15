@@ -10,9 +10,9 @@
 run these checks on CPython and MicroPython.
 
 ``cable(fault)`` is ``tools/live_patch.py``'s cable phrase, played by the
-pump: the rack without the cable is attached and handed to
-``audiopump.spawn``, and while the pump plays it, the control side opens the
-attenuator and plugs the cable in one held batch and recompiles. Where the
+pump. The player from ``audiodev.pump.owner()`` starts with the rack without
+the cable. While it plays, the control side opens the attenuator and plugs
+the cable in one held batch and recompiles. Where the
 pump has a thread of its own it runs ahead of the control side, so nobody
 picks the block the change lands on: the swap reports it (``since``). The
 whole stream the pump played, every block of it, must then be what a rack
@@ -26,7 +26,7 @@ batch went in, so the change lands a block after the one it belongs to;
 a thread, ``unparked`` would carry state out of a block being rendered, and
 audiograph refuses the carry, so the patch must be left as it was and the
 stream must be the old patch's, whole. Where the pump runs inside
-``service()`` on the caller's own thread it renders nothing between two
+``produce()`` on the caller's own thread it renders nothing between two
 calls, so a swap there cannot land inside a block, and ``unparked`` is no
 fault.
 
@@ -50,7 +50,7 @@ if sys.argv and sys.argv[0].endswith("pump_swap.py"):
 
 from array import array  # noqa: E402
 
-import audiopump  # noqa: E402
+from audiodev import pump  # noqa: E402
 from audioinstruments._rack.core import compile_rack  # noqa: E402
 from audioinstruments._rack.core import graph as graph_mod  # noqa: E402
 
@@ -88,49 +88,49 @@ BLOCK_BYTES = BLOCK * 4  # stereo int16
 BLOCKS = 160
 AFTER = 40  # blocks the control side hears before it changes the patch
 FAULTS = ("dropped", "late", "unparked")
-RING = 16 * BLOCK_BYTES  # small, so the pump's back-pressure keeps it near the control side
-PER_TURN = 2  # blocks a turn lets the pump render where it has no thread
-STATUS_RING_OVF = 10
-
-
-def _status_word(status, index):
-    """Word ``index`` of the pump's status block: little-endian 64-bit words, of which a
-    count only ever needs the low half."""
-    return array("I", bytes(status))[2 * index]
+PER_TURN = 2  # blocks a turn takes where the pump has no thread
 
 
 class _Pump:
     """The pump playing ``sample``, and everything it has played so far."""
 
-    def __init__(self, sample, blocks, keep=True):
-        self.status = bytearray(audiopump.STATUS_BYTES)
-        self.ring = bytearray(RING)
-        self.scratch = bytearray(4096)
+    def __init__(self, sample, keep=True):
+        self.threaded = pump.threaded()
+        driver = pump.RingDriver if self.threaded else pump.ServiceDriver
+        size = 4096 if self.threaded else PER_TURN * BLOCK_BYTES
+        self.driver = driver(4, chunk_bytes=size, max_block=pump.block_size(sample))
+        self.scratch = bytearray(size)
         self.played = bytearray()
         self.keep = keep  # False: count what it played, keep none of it
         self.count = 0
-        self.threaded = audiopump.threaded()
-        audiopump.spawn(sample, blocks, self.status, ring=self.ring)
+        self.player = pump.owner()
+        if not self.player.play(self, sample, driver=self.driver, raises=True):
+            raise RuntimeError(self.player.fault())
+
+    def stop(self):
+        self.player.stop(self)
+        dropped = self.driver.dropped()
+        if dropped:
+            raise RuntimeError("the pump dropped %d blocks" % dropped)
 
     def turn(self):
-        """What a player's tick does: let the pump run, take what it played."""
-        if not self.threaded:
-            audiopump.service(PER_TURN)
-        # One drain a turn, as a player's tick takes: a pump with a thread of its own can
-        # refill the ring as fast as a loop drains it, and one turn would run the phrase.
-        n = audiopump.drain(self.scratch)
+        """Take one tick of audio, leaving the control side time to change the patch."""
+        n = self.player.produce(self.scratch)
         self.count += n
         if self.keep:
             self.played.extend(self.scratch[:n])
         return self.count // BLOCK_BYTES
 
-    def finish(self, blocks):
+    def finish(self, blocks, control):
         start = _now()
-        while self.turn() < blocks:
-            if _ms(start) > 20000:
-                raise RuntimeError("the pump stopped at block %d" % self.turn())
-            _nap()
-        audiopump.shutdown()
+        try:
+            while self.turn() < blocks:
+                control()
+                if _ms(start) > 20000:
+                    raise RuntimeError("the pump stopped at block %d" % (self.count // BLOCK_BYTES))
+                _nap()
+        finally:
+            self.stop()
         return [
             bytes(self.played[i : i + BLOCK_BYTES])
             for i in range(0, blocks * BLOCK_BYTES, BLOCK_BYTES)
@@ -199,7 +199,7 @@ def cable(fault=None, busy=False):
     """
     rack, m = lp.build(cable=False)
     compiled = compile_rack(rack)
-    pump = _Pump(compiled.attach(), BLOCKS)
+    pump = _Pump(compiled.attach())
     start = _now()
     while pump.turn() < AFTER:
         compiled.control()
@@ -231,14 +231,8 @@ def cable(fault=None, busy=False):
         if restore is not None:
             restore()
     at = seen[0] // BLOCK if seen else compiled.since // BLOCK
-    while pump.turn() < BLOCKS:
-        compiled.control()
-        _nap()
-    blocks = pump.finish(BLOCKS)
-    overflows = _status_word(pump.status, STATUS_RING_OVF)
+    blocks = pump.finish(BLOCKS, compiled.control)
     compiled.deinit()
-    if overflows:
-        raise RuntimeError("the pump dropped %d blocks" % overflows)
     return blocks, at, refused
 
 
@@ -258,7 +252,7 @@ def same(voice, swap):
 
     inst = adapter.create(48000, voice=voice, output="graph")
     inst.program_change(1)
-    pump = _Pump(inst.output, 0x7FFFFFFF)
+    pump = _Pump(inst.output)
     for note in (48, 60, 64, 67):
         inst.note_on(note, 100)
     for t in range(40):
@@ -269,7 +263,7 @@ def same(voice, swap):
             inst.note_off(60)
         inst.fill()
         pump.turn()
-    audiopump.shutdown()
+    pump.stop()
     inst.deinit()
     return bytes(pump.played)
 
@@ -289,7 +283,7 @@ def cost(voice, swaps=8):
     inst = adapter.create(48000, voice=voice, output="graph")
     for note in (48, 60, 64, 67):
         inst.note_on(note, 100)
-    pump = _Pump(inst.output, 0x7FFFFFFF, keep=False)
+    pump = _Pump(inst.output, keep=False)
     for _ in range(10):
         inst.fill()
         pump.turn()
@@ -326,11 +320,8 @@ def cost(voice, swaps=8):
     assert inst.output is output, "the pump's sample changed"
     nodes = sum(len(f.nodes) for f in inst._compiled.fragments)
     played = pump.count
-    audiopump.shutdown()
-    overflows = _status_word(pump.status, STATUS_RING_OVF)
+    pump.stop()
     inst.deinit()
-    if overflows:
-        raise RuntimeError("the pump dropped %d blocks" % overflows)
     if not played:
         raise RuntimeError("the pump played nothing")
     held_ms = sum(held) / swaps
@@ -367,7 +358,7 @@ def collections():
     import audioinstruments._rack.adapter as adapter
 
     inst = adapter.create(48000, voice="poly6", output="graph")
-    pump = _Pump(inst.output, 0x7FFFFFFF, keep=False)
+    pump = _Pump(inst.output, keep=False)
     inst.note_on(60, 100)
     for _ in range(4):
         inst.fill()
@@ -389,7 +380,7 @@ def collections():
         graph_mod.gc = gc
         graph_mod._park = park
     after = gc.isenabled()
-    audiopump.shutdown()
+    pump.stop()
     inst.deinit()
     if not after:
         raise RuntimeError("the swap left automatic collection off")

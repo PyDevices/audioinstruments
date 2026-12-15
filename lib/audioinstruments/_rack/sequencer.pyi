@@ -10,7 +10,7 @@ _Cell = int | tuple[int, int] | tuple[int, int, float]
 _Pattern = Mapping[int, _Cell | Sequence[_Cell]]
 
 class Sequencer:
-    queue: Any  # an `audiopump.Events` queue
+    queue: Any  # the queue from `audiodev.pump.events`
     sample_rate: int
     steps_per_beat: int
     steps: int
@@ -151,7 +151,7 @@ class Sequencer:
     def queue_capacity(self) -> int | None:
         """The queue's capacity, or None when it will not say.
 
-        `audiopump.Events.stats()` returns it last; the pure-Python
+        The pump queue's ``stats()`` returns it last; the pure-Python
         stand-in carries it as an attribute.
         """
 

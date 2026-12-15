@@ -164,7 +164,7 @@ class Instrument:
 
     @property
     def schedulable(self):
-        """False: notes cannot be queued on an ``audiopump.Events`` yet."""
+        """False: notes cannot be queued on the pump's event queue yet."""
         self._check_live()
         return False
 

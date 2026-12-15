@@ -57,6 +57,7 @@ for p in ("lib", "examples", "/lib"):
 import audiocore  # noqa: E402
 import audioinstruments._rack.adapter as adapter  # noqa: E402
 import hmilink  # noqa: E402
+from audiodev import pump  # noqa: E402
 from audioinstruments._rack.hmi import InstrumentModel  # noqa: E402
 from hmilink import tcp  # noqa: E402
 
@@ -198,7 +199,6 @@ def can_pump():
     """True when this build plays a sample on the audio pump and has ``audiograph``."""
     try:
         import audiograph  # noqa: F401
-        from audiodev import pump
 
         return pump.on_board()
     except Exception:  # noqa: BLE001
@@ -209,7 +209,7 @@ class PumpPlayer:
     """The graph on the board's audio output, played by the audio pump."""
 
     def __init__(self, rate, graph, volume):
-        from audiodev import AudioFormat, pump
+        from audiodev import AudioFormat
         from boarddev import pcm_out
 
         fmt = AudioFormat(rate, 2, 16)
@@ -218,7 +218,6 @@ class PumpPlayer:
             transport = getattr(transport, "_inner", None)
         if transport is None:
             raise RuntimeError("no I2S output for the pump on this board")
-        self._pump = pump
         self.driver = pump.BusioDriver(
             transport.wire,
             fmt,
@@ -226,7 +225,8 @@ class PumpPlayer:
             volume=volume,
             transport=transport,
         )
-        pump.owner().play(self, graph, driver=self.driver, raises=True)
+        if not pump.owner().play(self, graph, driver=self.driver, raises=True):
+            raise RuntimeError(pump.owner().fault())
         # The pump writes its status words into this bytearray. Holding it
         # keeps the words readable after the pump stops, when STACK_FREE is
         # written: the pump fills that word in only as it finishes.
@@ -236,24 +236,14 @@ class PumpPlayer:
     def starved(self):
         return self.driver.starved()
 
-    def words(self, *index):
-        """Words of the pump's status block (``BLOCKS`` is 0, ``PULL_US`` 12,
-        ``SINK_TIMEOUTS`` 14, ``STACK_FREE`` 19, ``MAX_PULL_US`` 20)."""
-        st = self._status
-        if st is None:
-            return (0,) * len(index)
-        return tuple(struct.unpack_from("<Q", st, 8 * i)[0] for i in index)
-
     def close(self):
         """Stop the pump; returns the least stack its task had free, in bytes."""
-        self._pump.owner().stop(self)
-        return self.words(19)[0]
+        pump.owner().stop(self)
+        return struct.unpack_from("<Q", self._status, 8 * 19)[0] if self._status is not None else 0
 
 
 def run_pump(opts, inst, events, length, device, screen):
     """The loop with the graph on the pump: a turn whenever there is one to take."""
-    import audiopump
-
     rate = inst.sample_rate
     graph = inst.output
     player = PumpPlayer(rate, graph, opts["volume"])
@@ -322,7 +312,11 @@ def run_pump(opts, inst, events, length, device, screen):
                 print("priming: %d bytes starved in the first second" % primed)
             if ticks_diff(now, report_at) >= 5000000:
                 report_at = now
-                pulled, pull_us, max_pull, sink_to = player.words(0, 12, 20, 14)
+                health = pump.health()
+                pulled = health["blocks"]
+                pull_us = health["busy_us"]
+                max_pull = health["slowest_us"]
+                sink_to = health["sink_timeouts"]
                 n = pulled - last_blocks
                 avg = (pull_us - last_pull) // n if n else 0
                 last_blocks, last_pull = pulled, pull_us
@@ -330,7 +324,7 @@ def run_pump(opts, inst, events, length, device, screen):
                 secs = elapsed // 1000000
                 starved_log.append((secs, late))
                 q = graph.stats()
-                lock = audiopump.lock_stats()
+                lock = pump.lock_stats()
                 print(
                     "t %d s: starved %d bytes, sink timeouts %d; pull %d us avg, %d max"
                     " (block %d us); "

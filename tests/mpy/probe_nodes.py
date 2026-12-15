@@ -27,7 +27,7 @@ for name in (
     "audioutility",
     "audiofilters",
     "audiospace",
-    "audiopump",
+    "audiodev.pump",
     "audiocore",
 ):
     try:

@@ -68,8 +68,8 @@ jobs:
         if: steps.scope.outputs.nothing != 'true'
         run: |
           python -m pip install -q \
-            "omnipython-audiodsp==0.6.21rc2" numpy pytest pytest-xdist ruff==0.17.1
-          python -m pip list 2>/dev/null | grep -iE "^(omnipython-audiodsp|numpy|pytest|pytest-xdist|ruff) "
+            "omnipython==0.9.1rc13" "omnipython-audiodsp==0.6.21rc2" numpy pytest pytest-xdist ruff==0.17.1
+          python -m pip list 2>/dev/null | grep -iE "^(omnipython|omnipython-audiodsp|numpy|pytest|pytest-xdist|ruff) "
 
       - name: Lint
         if: steps.scope.outputs.lint == 'true'
@@ -99,6 +99,7 @@ jobs:
       MICROPYTHON_REF: v1.29.0
       ULAB_REF: 6.7.3
       AUDIODSP_REF: v0.6.21rc2
+      OMNIPYTHON_REF: v0.9.1rc13
     steps:
       - uses: actions/checkout@v7
         with:
@@ -131,6 +132,13 @@ jobs:
           repository: PyDevices/audiodsp
           ref: ${{ env.AUDIODSP_REF }}
           path: modules/audiodsp
+
+      - uses: actions/checkout@v7
+        if: steps.scope.outputs.run == 'true'
+        with:
+          repository: PyDevices/omnipython
+          ref: ${{ env.OMNIPYTHON_REF }}
+          path: omnipython
 
       - uses: actions/checkout@v7
         if: steps.scope.outputs.run == 'true'
@@ -172,7 +180,8 @@ jobs:
         working-directory: audioinstruments
         run: |
           MP="$GITHUB_WORKSPACE/micropython/ports/unix/build-standard/micropython"
-          "$MP" -c "import ulab, audiocore, audiograph; print('modules ok')"
+          export MICROPYPATH="$GITHUB_WORKSPACE/omnipython/lib:.frozen"
+          "$MP" -c "import ulab, audiocore, audiograph; from audiodev import pump; print('modules ok')"
           # The unix port's default heap is too small for the instruments.
           timeout 900 "$MP" -X heapsize=256M tests/mpy/run.py | tee "$RUNNER_TEMP/mpy.txt"
           grep -Eq '^[0-9]+ tests, 0 failures$' "$RUNNER_TEMP/mpy.txt"

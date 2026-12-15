@@ -24,7 +24,7 @@ settable while they play, up to ``max_voices``. ``inst.voice_pool`` is the
 How ``output`` is pulled depends on the interpreter. On CPython it is an
 object audiodsp's pull calls into, and the rack renders inside the pull. A
 MicroPython build's audio nodes are native code and cannot call back into
-Python, so there ``output`` is an ``audiopump.Ring`` and you call
+Python, so there ``output`` is an ``audiodev.pump.Ring`` and you call
 ``inst.fill()`` from a timer, every 10 to 20 ms, to keep it topped up.
 ``fill()`` is a harmless no-op on CPython, so one loop serves both.
 
@@ -35,6 +35,8 @@ then renders nothing; call it once a turn of your loop and it applies what
 changed (notes, knobs, voices going quiet) to the graph as one batch at the
 top of a block. A note lands at the next block after the turn that played it.
 """
+
+from audiodev import pump
 
 from .core.poly import VoicePool
 from .core.rack import Rack
@@ -698,9 +700,7 @@ class Instrument:
             self._output = self._compiled.attach()
             self._attached = True
         elif output == "ring":
-            import audiopump
-
-            self._ring = audiopump.Ring(
+            self._ring = pump.Ring(
                 sample_rate=sample_rate,
                 channel_count=channel_count,
                 frames=buffer_frames,
@@ -911,7 +911,7 @@ class Instrument:
 
     @property
     def schedulable(self):
-        """False: notes cannot be queued on an ``audiopump.Events`` yet, and on an
+        """False: notes cannot be queued on the pump's event queue yet, and on an
         attached graph a note lands at the block after the turn that played it."""
         self._check_live()
         return False

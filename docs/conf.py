@@ -19,7 +19,7 @@ settings = configure(
     mock_imports=[
         "audiocore", "audiodelays", "audiodsp_util", "audiofilters",
         "audiofreeverb", "audiograph", "audiomixer", "audiomp3",
-        "audiopump", "audiospace", "audiospeed", "audiotone",
+        "audiodev", "audiospace", "audiospeed", "audiotone",
         "audioutility", "audiovoices", "audiovorbis", "synthio",
     ],
     version_file="../VERSION",

@@ -3,12 +3,11 @@
 # SPDX-License-Identifier: MIT
 """The audio-component adapter: create(), the contract, and the pull."""
 
-import array
-
 import audiocore
 import audioinstruments._rack.adapter as adapter
 import numpy as np
 import pytest
+from audiodev import pump
 from audioinstruments._rack.core import Module, SignalType
 
 COMMON_METHODS = (
@@ -469,24 +468,23 @@ def test_a_voice_patch_of_your_own_plays():
 
 
 def test_a_pool_that_is_pumped_keeps_playing_when_the_rack_pulls_its_nodes():
-    """audiopump has one context: a rack pulled through it must not stop it (CPython shim)."""
-    audiopump = pytest.importorskip("audiopump")
-    inst = adapter.create(48000, voice="mono_one", voices=2, output="ring")
+    """A rack pulling its own nodes must leave the playing ring alone."""
+    inst = adapter.create(48000, voice="mono_one", voices=2, engine="rack", output="ring")
     inst.note_on(60, 100)
     inst.fill()
-    status = bytearray(audiopump.STATUS_BYTES)
-    sink = bytearray(16384)
-    audiopump.spawn(inst.output, 0x7FFFFFFF, status, ring=sink)
+    player = pump.owner()
+    driver = pump.RingDriver if pump.threaded() else pump.ServiceDriver
+    scratch = bytearray(1024)
+    assert player.play(inst, inst.output, driver=driver(4, max_block=len(scratch)), raises=True)
     try:
-        moved = 0
-        scratch = bytearray(8192)
+        sounded = False
         for _ in range(12):
             inst.fill()
-            audiopump.service()
-            moved += audiopump.drain(scratch)
-        assert audiopump.running() or not audiopump.threaded()
-        assert moved > 0
-        data = array.array("h", bytes(scratch[:1024]))
-        assert any(data)
+            if player.produce(scratch) and any(scratch):
+                sounded = True
+        assert pump.running()
+        assert sounded
+        assert pump.health()["dropped"] == 0
     finally:
-        audiopump.shutdown()
+        player.stop(inst)
+        inst.deinit()

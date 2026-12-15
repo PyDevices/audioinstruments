@@ -4,9 +4,12 @@
 """The audiodsp bridge runs in lockstep with the rack's blocks."""
 
 import math
+from array import array
 
+import audiocore
 import audiofilters
 import synthio
+from audiodev import pump
 from audioinstruments._rack.core import ChunkedBridge, NodeBridge, create_buffer, effect_kwargs
 
 N = 64
@@ -27,6 +30,25 @@ def test_passthrough_filter_returns_the_block_just_written():
         bridge.process(src, dst)
         seen.append(round(float(dst[0]), 3))
     assert seen == [0.1, 0.2, 0.3, 0.4]
+
+
+def test_a_node_pull_preserves_a_finished_players_last_bytes():
+    bridge = NodeBridge(N, SR).chain(audiofilters.Filter(filter=None, **effect_kwargs(N, SR)))
+    pcm = array("h", range(N))
+    sample = audiocore.RawSample(pcm, channel_count=1, sample_rate=SR)
+    player = pump.owner()
+    driver = pump.RingDriver if pump.threaded() else pump.ServiceDriver
+    half = bytearray(N)
+    assert player.play(sample, sample, driver=driver(2, max_block=2 * N), raises=True)
+    try:
+        assert player.produce(half) == N
+        assert half == bytes(pcm)[:N]
+        assert not pump.running()
+        bridge._pull()
+        assert player.produce(half) == N
+        assert half == bytes(pcm)[N:]
+    finally:
+        player.stop(sample)
 
 
 def test_biquad_cutoff_moves_per_block():

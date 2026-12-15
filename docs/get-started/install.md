@@ -6,14 +6,13 @@ repository for now.
 
 ## On a desktop (CPython)
 
-You need numpy and audiodsp. The package is
-called `omnipython-audiodsp` and you import `audiocore`, `audiofilters` and the
-other modules it provides:
+The rack uses numpy, OmniPython's `audiodev.pump` and the audio modules
+from `omnipython-audiodsp`.
 
 ```sh
-uv venv --seed --python 3.12 .venv
-uv pip install --python .venv/bin/python omnipython-audiodsp numpy
 git clone https://github.com/PyDevices/audioinstruments && cd audioinstruments
+uv venv --seed --python 3.12 .venv
+uv pip install --python .venv/bin/python "omnipython>=0.9.1rc13" "omnipython-audiodsp>=0.6.21rc2" numpy
 ```
 
 Run your programs from the checkout with `PYTHONPATH=lib`, so
@@ -21,8 +20,8 @@ Run your programs from the checkout with `PYTHONPATH=lib`, so
 
 ## On a MicroPython-compatible board
 
-The firmware needs ulab and audiodsp's `audiocore`, `audiofilters`,
-`audiotone`, `audiospace`, `audiopump` and `audiograph`. `manifest.py` in the
+Use OmniPython 0.9.1rc13 or later for `audiodev.pump`. The firmware needs
+ulab and audiodsp with its audio pump and `audiograph`. `manifest.py` in the
 repository root freezes the instruments and the rack under them: name it as
 `FROZEN_MANIFEST` in a unix-port build, or add this directory to a firmware
 build's module list. [How it works](../how-it-works/index.md) says what each

@@ -126,6 +126,8 @@ to the blocks themselves, so it works while the pump pulls the graph.
 import gc
 from array import array
 
+from audiodev import pump
+
 from .jack import InputJack, OutputJack
 from .signal import BRIDGE_SCALE, create_buffer, create_int16_buffer, fill, from_int16, to_int16
 
@@ -1542,18 +1544,14 @@ def _park():
     """Park the audio pump at a block boundary, if one is running; returns what
     resumes it, or None when nothing needed parking. Raises when the pump does
     not park in time, so a change waits rather than racing a block."""
-    try:
-        import audiopump
-    except ImportError:
+    if not pump.running():
         return None
-    if not audiopump.running():
-        return None
-    if not audiopump.park():
+    if not pump.park():
         # Withdrawn: on some firmware a park that timed out still lands at the
         # next block boundary, and the pump would stay parked for good.
-        audiopump.unpark()
+        pump.unpark()
         raise RuntimeError("the audio pump did not park; the patch is unchanged")
-    return audiopump.unpark
+    return pump.unpark
 
 
 def compile_rack(rack, groups=(), scale=1.0, channel_count=2, meters=False):

@@ -12,17 +12,16 @@ CPython, in a venv with audiodsp installed from PyPI:
 
     uv venv --seed --python 3.12 .venv
     uv pip install --python .venv/bin/python \
-        omnipython-audiodsp omnipython pytest pytest-xdist ruff numpy
+        "omnipython-audiodsp>=0.6.21rc2" "omnipython>=0.9.1rc13" pytest pytest-xdist ruff numpy
     .venv/bin/python -m pytest -q -n auto
 
 `-n auto` spreads the tests over every core; the whole suite takes a few
 minutes that way, against a quarter of an hour or more on one.
 
-MicroPython, with a build that carries ulab, synthio and the audiodsp
-modules (`help('modules')` should list `audiofilters`, `audiotone`,
-`audiovoices`, `audiopump`):
+MicroPython, with a build that carries ulab, synthio and audiodsp with the
+audio pump. Point it at the OmniPython installation above for `audiodev`.
 
-    micropython tests/mpy/run.py
+    MICROPYPATH="$PWD/.venv/lib/python3.12/site-packages:.frozen" micropython tests/mpy/run.py
 
 Lint with `ruff check lib tests examples` and `ruff format`; both must be
 clean. Render the twenty demos with
@@ -86,9 +85,9 @@ audiodsp lacks, or a feedback loop inside the module.
 [docs/how-it-works/audiodsp.md](docs/how-it-works/audiodsp.md) lists what is on which side and why.
 Do not write a pure-Python copy of a node audiodsp has. Nothing under
 `lib/audioinstruments/_rack` imports the faces or `audioeffects`: the rack
-depends on audiodsp alone. The faces, `lib/audioinstruments/<name>.py`, are
-the public side over the rack, so they import the rack and never the other way
-round.
+uses audiodsp for its nodes and `audiodev.pump` for playback and offline
+rendering. The faces, `lib/audioinstruments/<name>.py`, are the public side
+over the rack, so they import the rack and never the other way round.
 
 The face is generated. Each `lib/audioinstruments/<name>.py` is written by
 `tools/make_faces.py` from the instrument's class, so change `MACRO_LABELS`,
@@ -106,10 +105,9 @@ False, so anything a voice keeps between notes must survive `reset()`. A
 steal takes three blocks (fade out, a silent gap with the pitch moving, fade
 in), and `tests/test_poly_pool.py` checks it with a retriggering voice that
 clicks without the fades. `examples/poly_render.py` checks it on real audio on
-both interpreters; `--no-fade` plants the click. Pulling nodes with
-`audiopump.pull()` stops a pump that is playing, so `core/bridge.py` uses
-`audiocore.get_buffer()` while `audiopump.running()`: keep that when you add
-a pull.
+both interpreters. Use `--no-fade` to plant the click. The offline renderer
+needs the pump to itself. Keep using `audiocore.get_buffer()` in
+`core/bridge.py` while a player owns the pump.
 
 A one-voice instrument with legato and portamento is a mono pool
 (`MONO = True` on its patch): no steals, no fades, a note stack and a

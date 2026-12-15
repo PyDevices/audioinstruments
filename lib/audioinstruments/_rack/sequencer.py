@@ -53,6 +53,8 @@ want, by laying the grid rather than guessing at it, and `start()` says so
 once if the queue is smaller than that.
 """
 
+from audiodev import pump
+
 
 class Sequencer:
     def __init__(
@@ -76,9 +78,9 @@ class Sequencer:
         self.refused = 0
         self.cancelled = 0
         if now is None:
-            import audiopump
-
-            now = audiopump.now
+            if not pump.available("now"):
+                raise RuntimeError("this build has no audio pump clock (now)")
+            now = pump.now
         self._now = now
         # How far in front of the audio a re-laid grid starts. One step by
         # default: enough that the next step is still in the future when a
@@ -290,7 +292,7 @@ class Sequencer:
     def queue_capacity(self):
         """The queue's capacity, or None when it will not say.
 
-        `audiopump.Events.stats()` returns it last; the pure-Python
+        The pump queue's ``stats()`` returns it last; the pure-Python
         stand-in carries it as an attribute.
         """
         capacity = getattr(self.queue, "capacity", None)
@@ -600,7 +602,7 @@ def _cell(cell):
 def _before(a, b):
     """``a`` is earlier than ``b`` on the pump's 32-bit wrapping clock.
 
-    The same comparison audiopump_events.c makes: a difference read as
+    The same comparison the pump's event queue makes: a difference read as
     signed, so the clock's wrap every 24.9 hours is not a bar in the wrong
     place."""
     return ((a - b) & 0xFFFFFFFF) >= 0x80000000

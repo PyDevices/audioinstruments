@@ -22,6 +22,9 @@ business.
 import os
 import sys
 import unittest
+from unittest.mock import patch
+
+from audiodev import pump
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "support"))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -89,6 +92,17 @@ class Transport:
 
 
 class TheGridIsMadeOfFrames(unittest.TestCase):
+    def test_the_default_clock_reads_the_pump(self):
+        seq = Sequencer(fake_pump.Events())
+        self.assertIs(seq._now, pump.now)
+
+    def test_a_missing_pump_clock_requires_an_explicit_clock(self):
+        queue = fake_pump.Events()
+        with patch.object(pump, "available", return_value=False):
+            with self.assertRaisesRegex(RuntimeError, "now"):
+                Sequencer(queue)
+            self.assertIs(Sequencer(queue, now=fake_pump.now)._now, fake_pump.now)
+
     def test_a_pattern_lays_its_steps_at_the_tempo(self):
         rig = Transport(self)
         self.assertEqual(rig.seq.step_frames, RATE * 60 // (120 * 4))

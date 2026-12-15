@@ -4,12 +4,12 @@ OmniPython's audioinstruments is a set of playable synthesizers, organs and elec
 
 ## Install
 
-You need Python 3.12 or later, numpy and audiodsp:
+You need Python 3.12 or later, numpy, OmniPython and audiodsp.
 
 ```sh
-uv venv --seed --python 3.12 .venv
-uv pip install --python .venv/bin/python omnipython-audiodsp numpy
 git clone https://github.com/PyDevices/audioinstruments && cd audioinstruments
+uv venv --seed --python 3.12 .venv
+uv pip install --python .venv/bin/python "omnipython>=0.9.1rc13" "omnipython-audiodsp>=0.6.21rc2" numpy
 ```
 
 ## Try it
