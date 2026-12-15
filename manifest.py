@@ -6,9 +6,8 @@
     make -C ports/unix FROZEN_MANIFEST=<this file>
 
 or name this directory in a firmware build's module list. Everything is
-Python; the firmware has to bring the C modules it runs on: ulab, and
-audiodsp's audiocore, audiofilters, audiotone, audiospace, audiopump and
-audiograph.
+Python. Include audiodev from OmniPython 0.9.1rc13 or later, ulab and
+audiodsp with its audio pump and audiograph.
 """
 
 package("audioinstruments", base_path="lib", opt=3)

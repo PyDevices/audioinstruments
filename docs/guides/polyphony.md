@@ -439,7 +439,7 @@ and `LATENCY_SAMPLES`, which `latency_samples` reports. The options are
 `block_size` (128), `buffer_frames` (256), `output` and `ring_blocks`; a
 `MONO` patch also takes `priority` and `retrigger`.
 
-Not there yet: a tempo that follows `transport`, putting notes on an `audiopump.Events` queue (`schedulable` is False),
+Not there yet: a tempo that follows `transport`, putting notes on the pump's event queue (`schedulable` is False),
 and one pool shared by several instruments.
 
 ### How `output` is pulled
@@ -448,7 +448,7 @@ On CPython `output` is an object audiodsp pulls: when `audio_out.play()` or
 `audiocore.get_buffer()` asks for 256 frames, the rack renders them in that
 call. A MicroPython build's audio nodes are native, and a Python object is
 not one of them: `audiocore.get_buffer()` on one raises `TypeError`. So
-there `output` is an `audiopump.Ring` and you keep it full by calling
+there `output` is an `audiodev.pump.Ring` and you keep it full by calling
 `inst.fill()` from a timer, every 10 to 20 ms. The ring holds `ring_blocks`
 buffers (6 by default, 32 ms at 256 frames); that is the delay between a note
 and its sound. `fill()` does nothing on CPython, so one loop serves both.

@@ -5,10 +5,10 @@
 
 import array
 import math
-import time
 
 import audiocore
 import audioinstruments._rack.adapter as adapter
+from audiodev import pump
 from audioinstruments._rack.core import Module, Rack, SignalType, VoiceAllocator, VoicePool, np
 
 AMPLITUDE = 0.3 * 0.5
@@ -293,26 +293,23 @@ def test_a_python_class_is_not_a_native_pull_source_here():
 
 
 def test_rendering_does_not_stop_a_running_pump():
-    import audiopump
-
-    inst = adapter.create(48000, voice="mono_one", voices=2)
+    """A rack pulling its own nodes must leave the playing ring alone."""
+    inst = adapter.create(48000, voice="mono_one", voices=2, engine="rack", output="ring")
     inst.note_on(60, 100)
     inst.fill()
-    status = bytearray(audiopump.STATUS_BYTES)
-    sink = bytearray(16384)
-    audiopump.spawn(inst.output, 0x7FFFFFFF, status, ring=sink)
+    player = pump.owner()
+    driver = pump.RingDriver if pump.threaded() else pump.ServiceDriver
+    scratch = bytearray(1024)
+    assert player.play(inst, inst.output, driver=driver(4, max_block=len(scratch)), raises=True)
     try:
-        scratch = bytearray(8192)
-        moved = 0
-        for _ in range(40):
+        sounded = False
+        for _ in range(12):
             inst.fill()
-            if not audiopump.threaded():
-                audiopump.service()
-            moved += audiopump.drain(scratch)
-            time.sleep(0.01)
-            if moved > 4096:
-                break
-        assert audiopump.running(), "running"
-        assert moved > 0, "moved %d" % moved
+            if player.produce(scratch) and any(scratch):
+                sounded = True
+        assert pump.running()
+        assert sounded
+        assert pump.health()["dropped"] == 0
     finally:
-        audiopump.shutdown()
+        player.stop(inst)
+        inst.deinit()

@@ -169,8 +169,8 @@ integers for bank and program numbers.
 
 ## Step sequencing
 
-`audioinstruments._rack.sequencer.Sequencer` keeps a pattern's time in frames on an
-`audiopump.Events` queue, so the groove does not move when your timer is late.
+`audioinstruments._rack.sequencer.Sequencer` keeps a pattern's time in frames on the
+queue from `audiodev.pump.events()`, so the groove does not move when your timer is late.
 It plays instruments that can put a note on a frame (`inst.schedulable`), and
 none of the rack's can yet: the SoundFont instruments and the synths take
 their notes at a block boundary, through `sample_position`. The sequencer's

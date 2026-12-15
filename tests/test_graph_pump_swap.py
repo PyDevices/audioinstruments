@@ -9,9 +9,9 @@ checks on MicroPython, where the pump has a thread of its own.
 """
 
 import pytest
+from audiodev import pump
 
 ag = pytest.importorskip("audiograph")
-audiopump = pytest.importorskip("audiopump")
 if not hasattr(ag.Graph, "swap"):
     pytest.skip("needs an audiograph with Graph.swap", allow_module_level=True)
 
@@ -43,18 +43,18 @@ def test_each_planted_fault_is_caught(fault):
 
 def test_a_swap_without_parking_the_pump():
     first, _, refused = ps.check("unparked")
-    if audiopump.threaded():
+    if pump.threaded():
         # carrying out of a block being rendered is refused; the old patch plays on, whole
         assert isinstance(refused, RuntimeError)
     else:
-        # the pump renders only inside service(): between two calls is a block boundary
+        # the pump renders only inside produce(): between two calls is a block boundary
         assert refused is None
     assert first is None
 
 
 @pytest.mark.parametrize("voice", lp.VOICES)
 def test_a_swap_that_changes_nothing_renders_what_playing_on_renders(voice):
-    if audiopump.threaded():
+    if pump.threaded():
         pytest.skip("a threaded pump lands notes on blocks of its own choosing")
     assert ps.same(voice, swap=True) == ps.same(voice, swap=False)
 
@@ -68,7 +68,7 @@ def test_an_instrument_patched_while_the_pump_plays():
     import audioinstruments._rack.adapter as adapter
 
     inst = adapter.create(48000, voice="poly6", output="graph")
-    pump = ps._Pump(inst.output, 0x7FFFFFFF)
+    pump = ps._Pump(inst.output)
     try:
         inst.note_on(60, 100)
         for _ in range(4):
@@ -94,7 +94,7 @@ def test_an_instrument_patched_while_the_pump_plays():
         assert inst._compiled.graph is output
         assert len(pump.played) > 0
     finally:
-        audiopump.shutdown()
+        pump.stop()
         inst.deinit()
 
 
@@ -113,7 +113,7 @@ def test_a_module_that_runs_in_python_is_refused_and_the_patch_plays_on():
 
     rack, m = lp.build(cable=False)
     compiled = ps.compile_rack(rack)
-    pump = ps._Pump(compiled.attach(), 0x7FFFFFFF)
+    pump = ps._Pump(compiled.attach())
     try:
         pump.turn()
         slow = rack.add_module(Slow("slow"))
@@ -124,7 +124,7 @@ def test_a_module_that_runs_in_python_is_refused_and_the_patch_plays_on():
         assert compiled.graph is not None
         pump.turn()
     finally:
-        audiopump.shutdown()
+        pump.stop()
         compiled.deinit()
 
 

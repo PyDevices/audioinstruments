@@ -21,6 +21,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import audioinstruments._rack.adapter as adapter
 import audioinstruments._rack.soundfont as soundfont
@@ -877,9 +878,9 @@ class SharedVoicesTest(unittest.TestCase):
 
     def test_no_collection_while_the_pump_is_parked_for_a_flush(self):
         seen = []
-        park, unpark = soundfont._park, soundfont._unpark
-        soundfont._park = lambda: seen.append(("park", gc.isenabled())) or True
-        soundfont._unpark = lambda: seen.append(("unpark", gc.isenabled()))
+        park, unpark = soundfont.pump.park, soundfont.pump.unpark
+        soundfont.pump.park = lambda: seen.append(("park", gc.isenabled())) or True
+        soundfont.pump.unpark = lambda: seen.append(("unpark", gc.isenabled()))
         try:
             with self.voices.deferred():
                 self.voices._queue.append(
@@ -906,22 +907,47 @@ class SharedVoicesTest(unittest.TestCase):
                 self.voices._queue.append((int, ("y",), None))
             self.assertTrue(gc.isenabled())
         finally:
-            soundfont._park, soundfont._unpark = park, unpark
+            soundfont.pump.park, soundfont.pump.unpark = park, unpark
+
+    def test_missing_park_refuses_the_batch_and_restores_collection(self):
+        writes = []
+        with (
+            patch.object(soundfont.pump, "park", side_effect=RuntimeError("missing park")),
+            self.assertRaisesRegex(RuntimeError, "missing park"),
+            self.voices.deferred(),
+        ):
+            self.voices._queue.append((writes.append, (1,), None))
+            self.voices._queue.append((writes.append, (2,), None))
+        self.assertEqual(writes, [])
+        self.assertTrue(gc.isenabled())
+        self.assertIsNone(self.voices._queue)
+
+    def test_a_build_without_a_pump_writes_the_batch_through(self):
+        writes = []
+        with (
+            patch.object(soundfont.pump, "available", return_value=False),
+            patch.object(soundfont.pump, "park", side_effect=AssertionError("parked")),
+            self.voices.deferred(),
+        ):
+            self.voices._queue.append((writes.append, (1,), None))
+            self.voices._queue.append((writes.append, (2,), None))
+        self.assertEqual(writes, [1, 2])
+        self.assertTrue(gc.isenabled())
 
     def test_a_park_that_timed_out_is_withdrawn_after_a_flush(self):
         """park() said no, but on some firmware the request still stands:
         the flush unparks all the same, or the pump stays parked."""
         seen = []
-        park, unpark = soundfont._park, soundfont._unpark
-        soundfont._park = lambda: seen.append("park") and False
-        soundfont._unpark = lambda: seen.append("unpark")
+        park, unpark = soundfont.pump.park, soundfont.pump.unpark
+        soundfont.pump.park = lambda: seen.append("park") and False
+        soundfont.pump.unpark = lambda: seen.append("unpark")
         try:
             with self.voices.deferred():
                 self.voices._queue.append((lambda: seen.append("write"), (), None))
                 self.voices._queue.append((lambda: seen.append("write"), (), None))
             self.assertEqual(seen, ["park", "write", "write", "unpark"])
         finally:
-            soundfont._park, soundfont._unpark = park, unpark
+            soundfont.pump.park, soundfont.pump.unpark = park, unpark
 
     def test_a_pool_of_another_format_is_refused(self):
         other = soundfont.Voices(44100, 2, voice_count=4)

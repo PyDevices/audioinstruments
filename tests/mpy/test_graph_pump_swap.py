@@ -11,9 +11,10 @@ and the swap reports the block it landed on. Needs a build whose
 
 import sys
 
+from audiodev import pump
+
 try:
     import audiograph
-    import audiopump  # noqa: F401
 
     HAVE = hasattr(audiograph.Graph, "swap")
 except ImportError:
@@ -55,7 +56,7 @@ def test_each_planted_fault_is_caught():
         assert refused is None, (fault, refused)
         assert first == at, (fault, first, at)
     first, _, refused = ps.check("unparked")
-    if audiopump.threaded():
+    if pump.threaded():
         assert isinstance(refused, RuntimeError), refused
     assert first is None, first
 

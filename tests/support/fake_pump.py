@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""A stand-in for ``audiopump.Events`` and ``audiopump.now`` for the sequencer.
+"""A stand-in for the queue from ``audiodev.pump.events()`` and ``audiodev.pump.now`` for the sequencer.
 
 A `Sequencer` writes to its queue through two calls, ``q.at(frame, op,
 target, arg)`` and ``q.cancel(token)``, and reads a clock. The queue is a C
@@ -22,7 +22,7 @@ and whether applying one allocates. What this does catch is everything above
 the queue: which events the sequencer writes, in what order, at which
 frames, carrying which notes.
 
-It is not installed as ``audiopump``: the sequencer takes its clock as
+It is not installed as ``audiodev.pump``: the sequencer takes its clock as
 ``now=``, and the real module stays what other tests import.
 """
 
@@ -50,7 +50,7 @@ class _Event:
 
 
 class Events:
-    """``audiopump.Events``, in Python, with a clock a test drives."""
+    """The queue from ``audiodev.pump.events()``, in Python, with a clock a test drives."""
 
     def __init__(self, capacity=64):
         if not 1 <= capacity <= 4096:
@@ -144,7 +144,7 @@ class Events:
 
 
 class _Clock:
-    """``audiopump.now()`` -- frames pulled, which a test moves by hand."""
+    """``audiodev.pump.now()`` -- frames pulled, which a test moves by hand."""
 
     def __init__(self):
         self.frame = 0

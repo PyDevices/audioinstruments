@@ -24,16 +24,16 @@ the cost of 256 frames of latency and 256-frame parameter steps.
 and sync are audio inputs: each CV goes into an int16 block of its own that a
 looping RawSample hands to the node, so the node reads it per sample.
 
-On MicroPython the pull goes through ``audiopump.pull`` and ``drain`` into a
-bytearray the bridge owns, which allocates nothing. On CPython
-``audiocore.get_buffer`` returns a fresh bytes object each block; that
-allocation is audiodsp's, not the rack's.
+Offline, ``audiodev.pump.OfflineRenderer`` fills a buffer the bridge owns.
+During playback the player owns the pump, including any audio still waiting
+to drain. The bridge then uses ``audiocore.get_buffer`` for each block.
 """
 
 import array
 
 import audiocore
 import audiofilters
+from audiodev import pump
 
 from .signal import (
     INT16_DTYPE,
@@ -60,24 +60,13 @@ try:
 except ImportError:
     audiovoices = None
 
-try:
-    import audiopump
 
-    _PUMP = hasattr(audiopump, "pull") and hasattr(audiopump, "drain")
-except ImportError:
-    audiopump = None
-    _PUMP = False
+# CircuitPython has no pump engine: every pull there uses get_buffer.
+_OFFLINE = pump.available("OfflineRenderer")
 
 
 def _pump_free():
-    """True when ``audiopump.pull`` may be used: no pump is playing.
-
-    audiopump has one context. A ``pull()`` while a player has the pump
-    running replaces it and stops the player, so a rack that is itself being
-    played through the pump (an Instrument's output) pulls its nodes with
-    ``audiocore.get_buffer`` instead, which allocates a block per pull.
-    """
-    return _PUMP and not audiopump.running()
+    return _OFFLINE and not pump.running() and not pump.owner().clients()
 
 
 def effect_kwargs(block_size, sample_rate, channels=1):
@@ -221,11 +210,11 @@ class NodeBridge:
         self.nodes = []
         self.tail = None
         self._passthrough = None
-        if _PUMP:
-            self._status = bytearray(audiopump.STATUS_BYTES)
-            self._ring = bytearray(max(4096, n * 8))
-            self._out = bytearray(n * 2)
-            self._out_view = np.frombuffer(self._out, dtype=INT16_DTYPE)
+        self._out = bytearray(n * 2)
+        self._out_view = np.frombuffer(self._out, dtype=INT16_DTYPE)
+        # The ring must fit the native block even when the rack takes only
+        # part of it, as it does with SampleHold on MicroPython.
+        self._renderer = pump.OfflineRenderer(max(4096, n * 8)) if _OFFLINE else None
 
     def chain(self, *nodes, direct=False):
         """Play the RawSample into the first node and each node into the next.
@@ -274,8 +263,7 @@ class NodeBridge:
     def _pull(self):
         """Pull one block from the tail; returns an int16 view of it."""
         if _pump_free():
-            audiopump.pull(self.tail, 1, self._status, None, self._ring)
-            audiopump.drain(self._out)
+            self._renderer.pull_into(self.tail, self._out)
             return self._out_view
         _, mv = audiocore.get_buffer(self.tail)
         return np.frombuffer(mv, dtype=INT16_DTYPE)
@@ -378,13 +366,11 @@ class OscillatorBridge:
         # this block's outputs: waveform flag and buffer, filled in place
         self._flags = [0, 0, 0, 0]
         self._bufs = [None, None, None, None]
-        if _PUMP:
-            self._status = bytearray(audiopump.STATUS_BYTES)
-            self._ring = bytearray(max(4096, n * 16))
-            self._out = bytearray(n * 4)
-            out_view = np.frombuffer(self._out, dtype=INT16_DTYPE)
-            self._out_l = out_view[0::2]
-            self._out_r = out_view[1::2]
+        self._out = bytearray(n * 4)
+        out_view = np.frombuffer(self._out, dtype=INT16_DTYPE)
+        self._out_l = out_view[0::2]
+        self._out_r = out_view[1::2]
+        self._renderer = pump.OfflineRenderer(max(4096, n * 16)) if _OFFLINE else None
 
     def _grow(self, count):
         # A new node starts at phase zero, so every node restarts with it and
@@ -427,16 +413,10 @@ class OscillatorBridge:
     def _pull(self, node):
         """Pull one block; leaves its two channels in _out_l and _out_r."""
         if _pump_free():
-            audiopump.pull(node, 1, self._status, None, self._ring)
-            audiopump.drain(self._out)
+            self._renderer.pull_into(node, self._out)
             return
         _, mv = audiocore.get_buffer(node)
-        if _PUMP:
-            self._out[:] = mv  # into the buffer _out_l and _out_r are views of
-            return
-        block = np.frombuffer(mv, dtype=INT16_DTYPE)
-        self._out_l = block[0::2]
-        self._out_r = block[1::2]
+        self._out[:] = mv  # into the buffer _out_l and _out_r are views of
 
     def render(
         self,

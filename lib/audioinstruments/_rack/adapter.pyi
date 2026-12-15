@@ -239,7 +239,7 @@ class Instrument:
         """Notes dropped because every voice was held and ``steal`` is ``"none"``."""
     @property
     def schedulable(self) -> bool:
-        """False: notes cannot be queued on an ``audiopump.Events`` yet."""
+        """False: notes cannot be queued on the pump's event queue yet."""
     def scheduled(self, q: Any, frame: int, tokens: Any = None) -> NoReturn: ...
     def at(self, q: Any, frame: int) -> NoReturn: ...
     def note_on(

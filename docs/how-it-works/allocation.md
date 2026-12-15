@@ -57,8 +57,8 @@ the object representation):
   and later), which writes into the int16 block and allocates nothing;
 - in-place operators (`a += b`, `a *= k`), ufuncs with `out=` and view
   operations each cost a constant 32-800 B whatever the block size;
-- an audiodsp node pulled through `audiopump.pull` and `drain` into a
-  bytearray the bridge owns allocates nothing at all.
+- `audiodev.pump.OfflineRenderer.pull_into()` fills the bridge's bytearray
+  without allocating a new block.
 
 So the honest requirement on MicroPython is that **the bytes a block
 allocates do not grow with the block**. A vector kernel or a C node meets

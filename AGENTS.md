@@ -1,7 +1,7 @@
 # AGENTS.md
 
 - Tests: to check a branch, run `python tools/ci_scope.py --base origin/main --get pytest` and pass that selection to `.venv/bin/python -m pytest -q -n auto` (CPython, audiodsp from PyPI). The full suite is for changes the tool marks full. Also `micropython tests/mpy/run.py`. Lint: `ruff check lib tests examples` and `ruff format`.
-- The MicroPython tests need a build with ulab and the audiodsp modules (`help('modules')` lists `audiofilters`, `audiotone`, `audiovoices`, `audiopump`). A stale build fails the tests on its own; rebuild before you blame the code.
+- The MicroPython tests need ulab, audiodsp with the audio pump, and OmniPython 0.9.1rc13 or later on `MICROPYPATH` for `audiodev.pump`. A stale build fails the tests on its own; rebuild before you blame the code.
 - No audio targets: never add a check that says "this should sound like X". Trait files (`tests/traits/`) compare an instrument with itself; accept with `python tools/traits.py <name> --accept`.
 - Nothing allocates in a block path; `tests/test_allocation.py` enforces it.
 - Everything else is in [CONTRIBUTING.md](CONTRIBUTING.md).

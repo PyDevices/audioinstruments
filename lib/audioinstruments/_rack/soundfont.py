@@ -104,6 +104,8 @@ import gc
 import os
 import sys
 
+from audiodev import pump
+
 try:
     from time import ticks_diff, ticks_ms
 except ImportError:  # CPython
@@ -125,12 +127,6 @@ from ._component import (
     Instrument,
 )
 from ._sf2 import SoundFont as _SoundFont
-
-try:
-    from audiopump import park as _park
-    from audiopump import unpark as _unpark
-except ImportError:  # no pump: every write goes straight to the engine
-    _park = _unpark = None
 
 try:
     from uctypes import addressof as _addressof
@@ -1235,8 +1231,10 @@ class Voices(object):
     def __exit__(self, *exc):
         self._depth -= 1
         if self._depth == 0:
-            self.flush()
-            self._queue = None
+            try:
+                self.flush()
+            finally:
+                self._queue = None
         return False
 
     def flush(self):
@@ -1250,14 +1248,18 @@ class Voices(object):
         if not queue:
             return
         self._queue = []
-        together = len(queue) > 1 and _park is not None
+        # With no pump engine nothing renders alongside the writes, so
+        # there is nothing to park.
+        together = len(queue) > 1 and pump.available()
         collecting = together and gc.isenabled()
         if collecting:
             gc.disable()
-        if together:
-            _park()
         first = None
+        requested = False
         try:
+            if together:
+                pump.park()
+                requested = True
             for fn, args, kw in queue:
                 try:
                     if kw:
@@ -1271,11 +1273,13 @@ class Voices(object):
             # Whatever park() said: on some firmware a park that timed out
             # still lands at the next block boundary, with nothing else to
             # let the pump go.
-            if together:
-                _unpark()
-            if collecting:
-                gc.enable()
-            self._pending.clear()
+            try:
+                if requested:
+                    pump.unpark()
+            finally:
+                if collecting:
+                    gc.enable()
+                self._pending.clear()
         if first is not None:
             raise first
 

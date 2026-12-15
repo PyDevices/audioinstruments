@@ -1,8 +1,9 @@
 # The rack and audiodsp
 
 The rack depends on [audiodsp](https://github.com/PyDevices/audiodsp), a
-port of CircuitPython's audio nodes plus nodes of its own, and on nothing
-else beyond numpy or ulab. This page says what the rack runs on audiodsp, what
+port of CircuitPython's audio nodes plus nodes of its own. It uses
+`audiodev.pump` for playback and offline rendering and numpy or ulab for
+array operations. This page says what the rack runs on audiodsp, what
 it keeps in Python and why, and what it would still like audiodsp to have.
 
 ## How the two fit together
@@ -16,11 +17,10 @@ passthrough `audiofilters.Filter` so no node sees the RawSample's
 end-of-sample flag, then the nodes. Per block it converts the float input
 in, pulls one block from the last node and converts back. With every node's
 buffer set to one block, each pull consumes exactly the block written
-before it, so the chain is in lockstep with the rack. On MicroPython the
-pull goes through `audiopump.pull` and `drain` and allocates nothing.
-audiopump has one context, so a `pull()` while a player has the pump running
-would replace it and stop the player: while `audiopump.running()`, the bridge
-takes `audiocore.get_buffer()` instead, which allocates a buffer per pull.
+before it, so the chain is in lockstep with the rack. Offline, the bridge
+uses `audiodev.pump.OfflineRenderer.pull_into()` to fill a reusable buffer.
+While a player owns the pump, even if the last block is still draining,
+the bridge uses `audiocore.get_buffer()`, which allocates a buffer per pull.
 
 For nodes that live in `audiograph`, the rack uses `GraphBridge` in the same
 file. It writes the inputs, runs a single node and reads back one or two
@@ -88,9 +88,8 @@ In the order it would help:
 1. **A clocked sample-and-hold and a slew limiter** as nodes, so stepped
    and glided CV could be made in C when the CV is audio.
 2. **A pull for Python callers that does not copy on CPython.**
-   `audiocore.get_buffer` returns fresh bytes per block; `audiocore._borrow`
-   does not but is private. MicroPython already has the copy-free
-   `audiopump.pull`.
+   During playback `audiocore.get_buffer` returns fresh bytes per block.
+   Only the offline renderer can reuse a buffer here.
 3. **Raw biquad coefficients** on `synthio.Biquad` or `audiotone.Biquad`, so a
    pinking filter or any designed section can run as a node instead of per
    sample.

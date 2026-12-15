@@ -304,13 +304,12 @@ def test_a_cable_on_a_graph_the_pump_plays(monkeypatch):
 
     if not hasattr(audiograph.Graph, "swap"):
         pytest.skip("needs an audiograph with Graph.swap")
-    import audiopump
 
     from tools import pump_swap as ps
 
     monkeypatch.setattr(MonoOne, "PRESETS", CABLED)
     inst = adapter.create(48000, voice="mono_one", voices=2, output="graph")
-    pump = ps._Pump(inst.output, 0x7FFFFFFF)
+    pump = ps._Pump(inst.output)
     try:
         inst.note_on(60, 100)
         for _ in range(4):
@@ -326,7 +325,7 @@ def test_a_cable_on_a_graph_the_pump_plays(monkeypatch):
         assert inst._compiled.graph is output
         assert len(pump.played) > 0
     finally:
-        audiopump.shutdown()
+        pump.stop()
         inst.deinit()
 
 
