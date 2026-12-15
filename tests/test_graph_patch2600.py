@@ -117,6 +117,14 @@ def difference(tap, params=None, wires=(), pitch=0.0):
 # -- the choice of engine ---------------------------------------------------------------
 
 
+def test_a_missing_spring_node_names_the_requirement(monkeypatch):
+    import audiograph
+
+    monkeypatch.delattr(audiograph, "SPRING")
+    with pytest.raises(ImportError, match=r"audiograph\.SPRING"):
+        adapter.create(48000, voice="patch2600", engine="auto", output="pull")
+
+
 def test_the_patch2600_compiles_to_a_graph():
     inst = adapter.create(48000, voice="patch2600", output="pull")
     try:

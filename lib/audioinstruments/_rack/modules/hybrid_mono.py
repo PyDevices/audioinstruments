@@ -18,7 +18,7 @@ that until the voice mix parks it, once it falls under 2 mV for 30 ms, as the
 rack's does.
 """
 
-from ..core.bridge import OSC_LEVEL, PITCH_OCTAVES
+from ..core.bridge import OSC_LEVEL, PITCH_OCTAVES, GraphBridge
 from ..core.jack import SignalType
 from ..core.module import Module
 from ..core.signal import BASE_FREQ_C4, add, add_scaled, copy_into
@@ -27,7 +27,6 @@ from ..dsp.amplifier import AmplifierCore
 from ..dsp.envelope import EnvelopeCore
 from ..dsp.lfo import LFOCore
 from ..dsp.oscillator import OscillatorCore
-from ..dsp.twopole import CMOSFilterCore
 from ._util import jack_signal, knob_hz
 
 
@@ -288,7 +287,7 @@ class HybridMono(Module):
         sr, n = self.sample_rate, self.block_size
         self.dco1 = OscillatorCore(sr)
         self.dco2 = OscillatorCore(sr)
-        self.filter = CMOSFilterCore(sr)
+        self._build_filter(n)
         self.env = EnvelopeCore(sr, n)
         self.lfo = LFOCore(sr, n)
         self.vca = AmplifierCore(n)
@@ -351,14 +350,20 @@ class HybridMono(Module):
         for name in ("_saw1", "_pulse1", "_saw2", "_pulse2", "_mix", "_fcv", "_vcv", "_tmp"):
             self.add_scratch(name)
 
+    def _build_filter(self, n):
+        self.filter = GraphBridge("TWOPOLE", self.sample_rate, n, inputs=2)
+        self._fcv_mix = GraphBridge("MIX", self.sample_rate, n, inputs=2)
+        self._fcv_mix.set(1, 1.0)
+
     def set_block_size(self, block_size):
         super().set_block_size(block_size)
+        self._build_filter(block_size)
         self.env.set_block_size(block_size)
         self.lfo.set_block_size(block_size)
         self.vca.set_block_size(block_size)
 
     def reset(self):
-        for core in (self.dco1, self.dco2, self.filter, self.env, self.lfo):
+        for core in (self.dco1, self.dco2, self.filter, self._fcv_mix, self.env, self.lfo):
             core.reset()
 
     def process(self, block_size):
@@ -400,21 +405,12 @@ class HybridMono(Module):
             add(mix, ext)
 
         fcv = self._fcv
-        copy_into(fcv, self.env_out.buffer)
-        fcv *= p["filter_env_depth"]
-        ext_cv = jack_signal(self.filter_cv_in)
-        if ext_cv is not None:
-            add(fcv, ext_cv)
-        self.filter.render(
-            n,
-            mix,
-            self.filter_out.buffer,
-            cutoff_hz=knob_hz(p["filter_freq"], 30.0, 13500.0),
-            cutoff_cv=fcv,
-            resonance=p["filter_res"],
-            mode=CMOSFilterCore.MODES[int(p["filter_mode"]) % 3],
-            drive=p["drive"],
-        )
+        # MIX rounds the envelope before scaling and ties to even afterwards.
+        # Half a count of cutoff can move the clipped stages a sample apart.
+        self._fcv_mix.set(0, p["filter_env_depth"])
+        self._fcv_mix.process(self.env_out.buffer, fcv, jack_signal(self.filter_cv_in))
+        self._set_filter(self.filter.graph, self.filter.node)
+        self.filter.process(mix, self.filter_out.buffer, fcv)
         vcv = self._vcv
         copy_into(vcv, self.env_out.buffer)
         vcv *= p["volume"]
@@ -438,9 +434,7 @@ class HybridMono(Module):
     def fragment(self, f):
         import audiograph as ag
 
-        # The CMOS filter and the exponential VCA are newer nodes: an audiograph
-        # without them would have to approximate both, so the voice stays on the rack.
-        if not hasattr(ag, "TWOPOLE") or not hasattr(ag, "VCA_CURVE"):
+        if not hasattr(ag, "VCA_CURVE"):
             return False
         self._ag = ag
         # A key from a MIDI module is a control, whose value arrives in floats,
@@ -531,14 +525,21 @@ class HybridMono(Module):
         f.set(self._n_mix, 1, p["dco2_level"] * 0.707)
 
     def _graph_filter(self):
+        self._set_filter(self._fragment, self._n_filt)
+
+    def _set_filter(self, f, node):
         p = self.params
-        f = self._fragment
-        ag = self._ag
-        mode = (ag.TWOPOLE_CMOS_LOWPASS, ag.TWOPOLE_CMOS_BANDPASS, ag.TWOPOLE_CMOS_HIGHPASS)
-        f.set(self._n_filt, ag.TWOPOLE_TYPE, mode[int(p["filter_mode"]) % 3])
-        f.set(self._n_filt, ag.TWOPOLE_CUTOFF_HZ, knob_hz(p["filter_freq"], 30.0, 13500.0))
-        f.set(self._n_filt, ag.TWOPOLE_RESONANCE, p["filter_res"])
-        f.set(self._n_filt, ag.TWOPOLE_DRIVE, p["drive"])
+        ag = self.filter.ag
+        mode = int(p["filter_mode"]) % 3
+        kind = ag.TWOPOLE_CMOS_LOWPASS
+        if mode == 1:
+            kind = ag.TWOPOLE_CMOS_BANDPASS
+        elif mode == 2:
+            kind = ag.TWOPOLE_CMOS_HIGHPASS
+        f.set(node, ag.TWOPOLE_TYPE, kind)
+        f.set(node, ag.TWOPOLE_CUTOFF_HZ, knob_hz(p["filter_freq"], 30.0, 13500.0))
+        f.set(node, ag.TWOPOLE_RESONANCE, p["filter_res"])
+        f.set(node, ag.TWOPOLE_DRIVE, p["drive"])
 
     def _graph_fcv(self):
         self._fragment.set(self._n_fcv, 0, self.params["filter_env_depth"])

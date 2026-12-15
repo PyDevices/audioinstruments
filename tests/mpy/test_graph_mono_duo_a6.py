@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""HybridMono, Duo20 and PolyA6 in graph form on MicroPython: picked by default, and they play.
+"""HybridMono, Duo20 and PolyA6 play with or without the graph's OVERDRIVE node.
 
 Needs a build with ``audiograph``; every test skips (returns) without it.
 ``tests/test_graph_micropython.py`` holds each render to CPython's, byte for

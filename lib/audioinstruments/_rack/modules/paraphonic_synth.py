@@ -14,7 +14,7 @@ from ..dsp.envelope import EnvelopeCore
 from ..dsp.lfo import LFOCore
 from ..dsp.noise import NoiseGenerator
 from ..dsp.oscillator import WaveBlenderCore
-from ..dsp.saturation import OverdriveCore
+from ..dsp.saturation import overdrive
 from ..dsp.utility import GlideCore, SampleAndHoldCore, invert_into
 from ._util import jack_signal, knob_hz
 
@@ -53,7 +53,7 @@ class ParaphonicSynth(Module):
         self.vco1_core = WaveBlenderCore(sr)
         self.vco2_core = WaveBlenderCore(sr)
         self.vcf_core = MultimodeFilter(n, sr)
-        self.overdrive_core = OverdriveCore(sr, n)
+        self.overdrive_core = overdrive(sr, n)
         self.delay_core = BBDDelayCore(sr, n, max_delay_sec=0.7)
         self.vca_core = AmplifierCore(n)
         self.env1_core = EnvelopeCore(sr, n)
@@ -196,7 +196,7 @@ class ParaphonicSynth(Module):
         super().set_block_size(block_size)
         sr = self.sample_rate
         self.vcf_core = MultimodeFilter(block_size, sr)
-        self.overdrive_core = OverdriveCore(sr, block_size)
+        self.overdrive_core = overdrive(sr, block_size)
         self.delay_core = BBDDelayCore(sr, block_size, max_delay_sec=0.7)
         self.vca_core.set_block_size(block_size)
         self.env1_core.set_block_size(block_size)

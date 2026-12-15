@@ -1,14 +1,32 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Overdrive on audiodsp's Distortion, with a shelving tone control after it."""
+"""Apply soft clipping followed by a high shelf."""
 
 import math
 
 import audiofilters
 import synthio
 
-from ..core.bridge import NodeBridge, effect_kwargs
+from ..core.bridge import GraphBridge, NodeBridge, audiograph, effect_kwargs
+
+
+def overdrive(sample_rate, block_size):
+    """Use the graph node where available. CircuitPython needs the two effects."""
+    if hasattr(audiograph, "OVERDRIVE"):
+        return GraphOverdrive(sample_rate, block_size)
+    return OverdriveCore(sample_rate, block_size)
+
+
+class GraphOverdrive(GraphBridge):
+    def __init__(self, sample_rate, block_size):
+        super().__init__("OVERDRIVE", sample_rate, block_size)
+
+    def render(self, src, dst, drive, tone, level):
+        self.set(self.ag.OVERDRIVE_DRIVE, drive)
+        self.set(self.ag.OVERDRIVE_TONE, tone)
+        self.set(self.ag.OVERDRIVE_LEVEL, level)
+        self.process(src, dst)
 
 
 class OverdriveCore:

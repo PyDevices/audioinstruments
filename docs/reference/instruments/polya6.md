@@ -103,7 +103,7 @@ folds the rest.
 | Portamento, OCTAVE and 1SPEED, LEGATO, curves | One constant time, 1SPEED, on each voice [M p.59-60] | The glide moves both VCOs and the key tracking |
 | Pitch wheel range and per-VCO switches | One range, a switch per VCO | The adapter's bend has one range |
 | Mod wheel into LFO 1 on both VCOs | Kept: `wheel_lfo1` | The original's default routing [M p.198] |
-| Analogue distortion, four types | Kept: `distortion`, `dist_level` | `OverdriveCore` [M p.204] |
+| Analogue distortion, four types | Kept: `distortion`, `dist_level` | `audiograph.OVERDRIVE` where available, otherwise `audiofilters.Distortion` and a high shelf [M p.204] |
 | 28 digital effects | Left out | Put a reverb or chorus after the instrument |
 
 ## Design choices

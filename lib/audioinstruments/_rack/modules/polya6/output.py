@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 """PolyA6 output section: analogue distortion followed by a DC block.
 
-A stereo OverdriveCore provides four saturation types (easy, light, heavy, killer)
+Stereo overdrive provides four saturation types (easy, light, heavy, killer)
 with level compensation, followed by a DC-blocking 6 dB/octave high-pass filter
 at 10 Hz on left and right channels. Latency is 0.
 """
@@ -14,7 +14,7 @@ from ...core.bridge import NodeBridge, biquad_kwargs
 from ...core.jack import SignalType
 from ...core.module import Module
 from ...core.signal import add_scaled, copy_into
-from ...dsp.saturation import OverdriveCore
+from ...dsp.saturation import OverdriveCore, overdrive
 
 #: DC block corner frequency in Hz.
 DC_HZ = 10.0
@@ -66,8 +66,11 @@ class PolyA6Output(Module):
         self.params["distortion"] = "off"
         self.add_param("dist_level", "Distortion Level", 50.0, 0.0, 100.0)
 
-        self.dist_l = OverdriveCore(self.sample_rate, self.block_size)
-        self.dist_r = OverdriveCore(self.sample_rate, self.block_size)
+        self.dist_l = overdrive(self.sample_rate, self.block_size)
+        self.dist_r = overdrive(self.sample_rate, self.block_size)
+        if isinstance(self.dist_l, OverdriveCore):
+            # Without the graph's OVERDRIVE node the output stays on the rack.
+            self.fragment = None
         self._build_filters(self.block_size)
 
         for name in ("_dist_l", "_dist_r", "_lp_l", "_lp_r", "_tmp"):
@@ -98,8 +101,8 @@ class PolyA6Output(Module):
 
     def set_block_size(self, block_size):
         super().set_block_size(block_size)
-        self.dist_l = OverdriveCore(self.sample_rate, block_size)
-        self.dist_r = OverdriveCore(self.sample_rate, block_size)
+        self.dist_l = overdrive(self.sample_rate, block_size)
+        self.dist_r = overdrive(self.sample_rate, block_size)
         self._build_filters(block_size)
 
     def reset(self):
@@ -223,12 +226,3 @@ class PolyA6Output(Module):
             self.bridge_r.process(src_r, self._lp_r)
             copy_into(out_r, src_r)
             add_scaled(out_r, self._lp_r, -1.0, tmp)
-
-
-try:
-    import audiograph
-except ImportError:
-    audiograph = None
-if audiograph is not None and not hasattr(audiograph, "OVERDRIVE"):
-    # CircuitPython's audiograph has no OVERDRIVE: the output stays on the rack
-    PolyA6Output.fragment = None

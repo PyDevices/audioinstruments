@@ -2074,14 +2074,19 @@ def test_pitch_controls():
     assert jump == pytest.approx(0.1, abs=1e-3)
 
 
-def test_distortion():
+def test_distortion(monkeypatch):
     # "off" never runs the saturation; each type adds harmonics, more as the drive rises.
     mod = polya6_output_module.PolyA6Output("o", sample_rate=RATE, block_size=BLOCK)
     sig = (0.3 * np.sin(np.arange(BLOCK) * 0.1)).astype(np.float32)
     mod.left_in.normal = sig
     mod.right_in.normal = sig
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("distortion ran while switched off")
+
+    monkeypatch.setattr(mod.dist_l, "render", unexpected)
+    monkeypatch.setattr(mod.dist_r, "render", unexpected)
     mod.process(BLOCK)
-    assert mod.dist_l._drive is None and mod.dist_r._drive is None
     h = distortion_harmonics()
     assert h["easy"] > 5 * max(h["off"], 1e-4)
     assert h["off"] < h["easy"] < h["light"] < h["heavy"] < h["killer"]

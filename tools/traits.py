@@ -115,7 +115,7 @@ SPECS = {
         "tail": 0.3,
     },
     "hybrid_mono": {
-        "patches": (0, 1, 2, 4, 8, 11),
+        "patches": (0, 1, 2, 4, 5, 8, 9, 11),
         "notes": (36, 60, 84),
         "velocity": 100,
         "velocities": (32, 80, 127),

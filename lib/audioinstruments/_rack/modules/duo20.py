@@ -24,7 +24,7 @@ from the rack's. The rack stops a VCO that nothing reads (VCO1 on noise); the gr
 running, so switching back mid-note starts at another phase.
 """
 
-from ..core.bridge import OSC_LEVEL, PITCH_OCTAVES
+from ..core.bridge import OSC_LEVEL, PITCH_OCTAVES, GraphBridge
 from ..core.jack import SignalType
 from ..core.module import Module
 from ..core.signal import BASE_FREQ_C4, add, add_scaled, copy_into, mul
@@ -34,10 +34,10 @@ from ..dsp.envelope import EnvelopeCore
 from ..dsp.lfo import LFOCore
 from ..dsp.noise import NoiseGenerator
 from ..dsp.oscillator import OscillatorCore
-from ..dsp.twopole import SallenKeyHPFCore, SallenKeyLPFCore
 from ..dsp.utility import GlideCore, SampleAndHoldCore
 from ._util import jack_signal, knob_hz
 
+RING_GAIN = 0.707 * UNIT / 32767.0
 VCO1_OCTAVES = (-2.0, -1.0, 0.0, 1.0)  # 32', 16', 8', 4'
 VCO2_OCTAVES = (-1.0, 0.0, 1.0, 2.0)  # 16', 8', 4', 2'
 
@@ -336,8 +336,7 @@ class Duo20(Module):
         sr, n = self.sample_rate, self.block_size
         self.osc1 = OscillatorCore(sr)
         self.osc2 = OscillatorCore(sr)
-        self.hpf = SallenKeyHPFCore(sr)
-        self.lpf = SallenKeyLPFCore(sr)
+        self._build_filters(n)
         self.eg1 = EnvelopeCore(sr, n)
         self.eg2 = EnvelopeCore(sr, n)
         self.mg = LFOCore(sr, n)
@@ -451,8 +450,18 @@ class Duo20(Module):
     def _vco_mix(self):
         return self._mix
 
+    def _build_filters(self, n):
+        self._ring = GraphBridge("MIX", self.sample_rate, n)
+        self._ring.set(0, RING_GAIN)
+        self.hpf = GraphBridge("TWOPOLE", self.sample_rate, n, inputs=2)
+        self.lpf = GraphBridge("TWOPOLE", self.sample_rate, n, inputs=2)
+        ag = self.hpf.ag
+        self.hpf.set(ag.TWOPOLE_TYPE, ag.TWOPOLE_SK_HIGHPASS)
+        self.lpf.set(ag.TWOPOLE_TYPE, ag.TWOPOLE_SK_LOWPASS)
+
     def set_block_size(self, block_size):
         super().set_block_size(block_size)
+        self._build_filters(block_size)
         self.eg1.set_block_size(block_size)
         self.eg2.set_block_size(block_size)
         self.mg.set_block_size(block_size)
@@ -528,11 +537,10 @@ class Duo20(Module):
             rm = self.ring_mod_out.buffer
             copy_into(rm, self._pulse1)
             mul(rm, self._sq2)
-            rm *= 1e6
-            from ..core.signal import np
-
-            np.tanh(rm, out=rm)
-            rm *= 0.707
+            # As in the fragment, drive the product to the wire's asymmetric
+            # rails before scaling it. A count here can set the LPF ringing.
+            rm *= 1e9
+            self._ring.process(rm, rm)
         src1 = (self._tri1, self._saw1, self._pulse1, self.white_noise_out.buffer)[w1]
         src2 = (self._saw2, self._sq2, self._narrow2, self.ring_mod_out.buffer)[w2]
         copy_into(self.vco1_out.buffer, src1)
@@ -550,14 +558,8 @@ class Duo20(Module):
         ext = jack_signal(self.hpf_cutoff_in)
         if ext is not None:
             add(hpf_cv, ext)
-        self.hpf.render(
-            n,
-            self.hpf_audio_in.get_buffer(),
-            self.hpf_out.buffer,
-            cutoff_hz=knob_hz(p["hpf_cutoff"], 25.0, 5000.0),
-            cutoff_cv=hpf_cv,
-            peak=p["hpf_peak"],
-        )
+        self._set_hpf(self.hpf.graph, self.hpf.node)
+        self.hpf.process(self.hpf_audio_in.get_buffer(), self.hpf_out.buffer, hpf_cv)
         lpf_cv = self._lpf_cv
         copy_into(lpf_cv, self.eg2_out.buffer)
         lpf_cv *= p["lpf_eg2_depth"]
@@ -566,14 +568,8 @@ class Duo20(Module):
         ext = jack_signal(self.lpf_cutoff_in)
         if ext is not None:
             add(lpf_cv, ext)
-        self.lpf.render(
-            n,
-            self.lpf_audio_in.get_buffer(),
-            self.lpf_out.buffer,
-            cutoff_hz=knob_hz(p["lpf_cutoff"], 40.0, 12000.0),
-            cutoff_cv=lpf_cv,
-            peak=p["lpf_peak"],
-        )
+        self._set_lpf(self.lpf.graph, self.lpf.node)
+        self.lpf.process(self.lpf_audio_in.get_buffer(), self.lpf_out.buffer, lpf_cv)
 
         vca_cv = self._vca_cv
         copy_into(vca_cv, self.vca_cv_in.get_buffer())
@@ -601,9 +597,7 @@ class Duo20(Module):
     def fragment(self, f):
         import audiograph as ag
 
-        # The Sallen-Key pair and the exponential VCA are newer nodes: an audiograph
-        # without them would have to approximate both, so the voice stays on the rack.
-        if not hasattr(ag, "TWOPOLE") or not hasattr(ag, "VCA_CURVE"):
+        if not hasattr(ag, "VCA_CURVE"):
             return False
         # Pink noise is Kellet's filter run in Python, and the graph has no node for
         # it: with a cable on the pink output, the voice stays on the rack.
@@ -794,7 +788,7 @@ class Duo20(Module):
         f.set(self._n_sq2, ag.OSC_WAVEFORM, 2 if ring else 0)
         # The rack's ring reads VCO2's square, which it does not draw while VCO2 plays
         # the narrow pulse: from a fresh voice that is silence, and so it is here.
-        f.set(self._n_ring, 0, 0.0 if w2 == 2 else 0.707 * UNIT / 32767.0)
+        f.set(self._n_ring, 0, 0.0 if w2 == 2 else RING_GAIN)
         f.enable("noise", w1 == 3 or self._noise_cabled or self._sh_from_noise)
         noise = w1 == 3
         ring_wave = w2 == 3
@@ -812,18 +806,22 @@ class Duo20(Module):
         f.set(self._n_mix, 3, g2 if ring_wave else 0.0)
 
     def _graph_hpf(self):
+        self._set_hpf(self._fragment, self._n_hpf)
+
+    def _set_hpf(self, f, node):
         p = self.params
-        f = self._fragment
-        ag = self._ag
-        f.set(self._n_hpf, ag.TWOPOLE_CUTOFF_HZ, knob_hz(p["hpf_cutoff"], 25.0, 5000.0))
-        f.set(self._n_hpf, ag.TWOPOLE_RESONANCE, p["hpf_peak"])
+        ag = self.hpf.ag
+        f.set(node, ag.TWOPOLE_CUTOFF_HZ, knob_hz(p["hpf_cutoff"], 25.0, 5000.0))
+        f.set(node, ag.TWOPOLE_RESONANCE, p["hpf_peak"])
 
     def _graph_lpf(self):
+        self._set_lpf(self._fragment, self._n_lpf)
+
+    def _set_lpf(self, f, node):
         p = self.params
-        f = self._fragment
-        ag = self._ag
-        f.set(self._n_lpf, ag.TWOPOLE_CUTOFF_HZ, knob_hz(p["lpf_cutoff"], 40.0, 12000.0))
-        f.set(self._n_lpf, ag.TWOPOLE_RESONANCE, p["lpf_peak"])
+        ag = self.lpf.ag
+        f.set(node, ag.TWOPOLE_CUTOFF_HZ, knob_hz(p["lpf_cutoff"], 40.0, 12000.0))
+        f.set(node, ag.TWOPOLE_RESONANCE, p["lpf_peak"])
 
     def _graph_lpf_cv(self):
         self._fragment.set(self._n_lpf_cv, 0, self.params["lpf_eg2_depth"])

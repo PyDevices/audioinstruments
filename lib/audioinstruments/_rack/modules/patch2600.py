@@ -8,7 +8,7 @@ Every input is normalled the way the panel is pre-wired; plugging a cable in
 breaks the normal. Levels and modulation depths are sliders.
 """
 
-from ..core.bridge import OSC_LEVEL, PITCH_OCTAVES, PWM_DEPTH
+from ..core.bridge import OSC_LEVEL, PITCH_OCTAVES, PWM_DEPTH, GraphBridge
 from ..core.graph import UNIT
 from ..core.jack import SignalType
 from ..core.module import Module
@@ -19,7 +19,6 @@ from ..dsp.ladder import LadderCore
 from ..dsp.lfo import LFOCore
 from ..dsp.noise import NoiseGenerator
 from ..dsp.oscillator import OscillatorCore
-from ..dsp.reverb import SpringReverbCore
 from ..dsp.utility import GlideCore, SampleAndHoldCore, invert_into, ring_mod_into
 from ._util import InputMixer, jack_signal, knob_hz
 
@@ -357,7 +356,7 @@ class Patch2600(Module):
         self.sh_core = SampleAndHoldCore(n)
         self.sh_clock = LFOCore(sr, n)
         self.lag_core = GlideCore(sr, n)
-        self.reverb_core = SpringReverbCore(sr, n)
+        self.reverb_core = GraphBridge("SPRING", sr, n, stereo=True)
 
         self.kybd_cv_in = self.add_input("kybd_cv", "Keyboard 1V/Oct CV", SignalType.CV)
         self.kybd_gate_in = self.add_input("kybd_gate", "Keyboard Gate", SignalType.GATE)
@@ -543,7 +542,7 @@ class Patch2600(Module):
         self.sh_core = SampleAndHoldCore(block_size)
         self.sh_clock.set_block_size(block_size)
         self.lag_core = GlideCore(sr, block_size)
-        self.reverb_core = SpringReverbCore(sr, block_size)
+        self.reverb_core = GraphBridge("SPRING", sr, block_size, stereo=True)
 
     def reset(self):
         for core in (
@@ -676,11 +675,10 @@ class Patch2600(Module):
         self.vca_core.render(self._vca_in, self.vca_out.buffer, self._vca_cv, exponential=True)
 
         # spring reverb to the stereo outputs
-        self.reverb_core.render(
-            self.vca_out.buffer,
-            self.master_l_out.buffer,
-            self.master_r_out.buffer,
-            mix=p["reverb_mix"],
+        spring = self.reverb_core
+        spring.set(spring.ag.SPRING_MIX, p["reverb_mix"])
+        spring.process(
+            self.vca_out.buffer, self.master_l_out.buffer, right=self.master_r_out.buffer
         )
 
     # -- as a graph fragment ------------------------------------------------------------
@@ -699,8 +697,6 @@ class Patch2600(Module):
         two groups the rack's own conditions switch on and off."""
         import audiograph as ag
 
-        if not hasattr(ag, "SPRING"):
-            return False
         self._ag = ag
         self._fragment = f
         nodes = self._nodes = []
@@ -1033,7 +1029,8 @@ class Patch2600Spring(Module):
         self._buffers(self.sample_rate, self.block_size)
 
     def _buffers(self, sr, n):
-        self.reverb_core = SpringReverbCore(sr, n)
+        self.reverb_core = GraphBridge("SPRING", sr, n, stereo=True)
+        self.reverb_core.set(self.reverb_core.ag.SPRING_MIX, 1.0)
         self._send = create_buffer(n)
         self._wet_l = create_buffer(n)
         self._wet_r = create_buffer(n)
@@ -1072,7 +1069,7 @@ class Patch2600Spring(Module):
         send += right
         send *= 0.5
         # wet only (mix 1.0), so each side keeps its own dry signal
-        self.reverb_core.render(send, self._wet_l, self._wet_r, mix=1.0)
+        self.reverb_core.process(send, self._wet_l, right=self._wet_r)
         dry = 1.0 - mix
         out_l *= dry
         out_r *= dry
@@ -1088,8 +1085,6 @@ class Patch2600Spring(Module):
         each side is then the dry signal through a mix at unity."""
         import audiograph as ag
 
-        if not hasattr(ag, "SPRING"):
-            return False
         self._ag = ag
         self._fragment = f
         g_spring = f.switch("spring", False)

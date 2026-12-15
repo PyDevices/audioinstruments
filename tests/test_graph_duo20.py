@@ -21,7 +21,7 @@ What matches to how many counts, and why:
   whose pitch is a whole number of counts on the oscillator wire (30, 45, 60
   and so on, every fifteenth semitone).
 * A filter driven near its own edge turns that rounding into more: the LPF as
-  a triangle's note releases, where adding a millionth of a unit to the rack's
+  a triangle's note releases, where adding a count to the rack's
   own LPF input moves its output by thousands of counts, and the HPF at full
   peak. There the graph is within 320 counts (1% of full scale), its rms
   difference under 1% of the level. The top key, 120, is
@@ -193,13 +193,12 @@ def test_the_duo20_compiles_to_a_graph():
     assert adapter.create(48000, voice="duo20", engine="rack").engine == "rack"
 
 
-def test_an_audiograph_without_the_sallen_key_filters_leaves_the_voice_on_the_rack(monkeypatch):
+def test_a_missing_twopole_node_names_the_requirement(monkeypatch):
     import audiograph
 
     monkeypatch.delattr(audiograph, "TWOPOLE")
-    inst = adapter.create(48000, voice="duo20", engine="auto", output="pull")
-    assert inst.engine == "rack"
-    inst.deinit()
+    with pytest.raises(ImportError, match=r"audiograph\.TWOPOLE"):
+        adapter.create(48000, voice="duo20", engine="auto", output="pull")
 
 
 def test_a_cable_on_the_pink_noise_leaves_the_voice_on_the_rack():
@@ -254,8 +253,8 @@ def test_a_note_on_the_graph_is_the_note_on_the_rack(controls):
 
 
 #: Notes that take a filter through a stretch where its own output turns on a hair (the
-#: LPF as a triangle's note releases, the HPF at full peak): there the float32 graph
-#: and the float64 rack part for a while.
+#: LPF as a triangle's note releases, the HPF at full peak): there a count on the filter input
+#: can push the two renders apart for a while.
 HOT = [
     {"vco1_wave": 0.0},
     {"hpf_cutoff": 0.75, "hpf_peak": 1.0},
@@ -271,24 +270,25 @@ def test_a_note_through_the_lpf_s_touchy_stretch_is_the_rack_note_to_a_percent(c
     assert tail <= QUIET and last == 0.0, (tail, last)
 
 
-def test_the_rack_lpf_itself_turns_on_a_hair_there():
-    # A millionth of a unit (a sixtieth of a count) added to the rack's own LPF input
-    # moves its output by thousands of counts in that stretch, and nothing elsewhere.
-    from audioinstruments._rack.dsp import twopole
+def test_the_rack_lpf_itself_turns_on_a_hair_there(monkeypatch):
+    # A sub-count nudge vanishes at the wire. One count can start the LPF ringing.
+    def render_lpf():
+        return patched(False, right="lpf_out", params={"vco1_wave": 0.0})[1]
 
-    plain = patched(False, right="lpf_out", params={"vco1_wave": 0.0})[1]
-    real = twopole.SallenKeyLPFCore.render
+    plain = render_lpf()
+    build = Duo20._build_filters
 
-    def nudged(self, n, src, dst, **kw):
-        return real(self, n, np.asarray(src, dtype=np.float64) + 1e-6, dst, **kw)
+    def with_nudge(self, n):
+        build(self, n)
+        process = self.lpf.process
+        self.lpf.process = lambda src, dst, cv: process(src + delta, dst, cv)
 
-    twopole.SallenKeyLPFCore.render = nudged
-    try:
-        moved = patched(False, right="lpf_out", params={"vco1_wave": 0.0})[1]
-    finally:
-        twopole.SallenKeyLPFCore.render = real
-    diff = np.abs(plain - moved)
-    assert diff[: 160 * 128].max() < 1.0 and diff.max() > 1000.0
+    monkeypatch.setattr(Duo20, "_build_filters", with_nudge)
+    delta = 1e-6
+    assert np.array_equal(plain, render_lpf())
+    delta = 1.0 / UNIT
+    diff = np.abs(plain - render_lpf())
+    assert diff[160 * 128 :].max() > 1000.0
 
 
 @pytest.mark.parametrize("key", KEYS)

@@ -61,3 +61,34 @@ def test_chunked_bridge_trails_by_one_chunk():
     steps = ChunkedBridge.FRAMES // N
     assert all(abs(v) < 1e-6 for v in tails[:steps])
     assert all(v > 0.1 for v in tails[steps:])
+
+
+def test_graph_bridge_clears_a_disconnected_input_across_large_blocks():
+    from audioinstruments._rack.core.bridge import GraphBridge
+
+    n = 512
+    mix = GraphBridge("MIX", SR, n, inputs=2)
+    mix.set(0, 1.0)
+    mix.set(1, 1.0)
+    src, cv, dst = create_buffer(n, 0.25), create_buffer(n, 0.5), create_buffer(n)
+    cv[n // 2 :] = -0.5
+    mix.process(src, dst, cv)
+    assert list(dst) == [0.75] * 256 + [-0.25] * 256
+    mix.process(src, dst)
+    assert list(dst) == list(src)
+
+
+def test_graph_bridge_spring_reset_clears_both_returns():
+    from audioinstruments._rack.core.bridge import GraphBridge
+
+    n = 512
+    spring = GraphBridge("SPRING", SR, n, stereo=True)
+    spring.set(spring.ag.SPRING_MIX, 1.0)
+    src, left, right = create_buffer(n, 0.25), create_buffer(n), create_buffer(n)
+    for _ in range(12):
+        spring.process(src, left, right=right)
+    assert rms(left) > 0 and rms(right) > 0
+    spring.reset()
+    for _ in range(12):
+        spring.process(None, left, right=right)
+        assert rms(left) == rms(right) == 0

@@ -12,7 +12,9 @@
    1,
    2,
    4,
+   5,
    8,
+   9,
    11
   ],
   "ring": 0.6,
@@ -986,6 +988,171 @@
    "tol": 1.0,
    "value": 0.0
   },
+  "p5.lr_corr": {
+   "kind": "corr",
+   "tol": 0.05,
+   "value": 1.0
+  },
+  "p5.n36.attack_ms": {
+   "kind": "ms",
+   "tol": 18.6,
+   "value": 124.0
+  },
+  "p5.n36.centroid_hz": {
+   "kind": "hz",
+   "tol": 148.152,
+   "value": 2963.043
+  },
+  "p5.n36.decay_ms": {
+   "kind": "ms",
+   "tol": 6.0,
+   "value": 18.0
+  },
+  "p5.n36.h2_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": 2.519
+  },
+  "p5.n36.h3_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": -1.852
+  },
+  "p5.n36.h4_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": -12.452
+  },
+  "p5.n36.h5_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": -7.549
+  },
+  "p5.n36.peak_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": -15.57
+  },
+  "p5.n36.pitch_cents": {
+   "kind": "cents",
+   "tol": 3.0,
+   "value": 5.054
+  },
+  "p5.n36.release_ms": {
+   "kind": "ms",
+   "tol": 6.6,
+   "value": 44.0
+  },
+  "p5.n36.sustain_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": -0.553
+  },
+  "p5.n60.attack_ms": {
+   "kind": "ms",
+   "tol": 6.9,
+   "value": 46.0
+  },
+  "p5.n60.centroid_hz": {
+   "kind": "hz",
+   "tol": 158.964,
+   "value": 3179.277
+  },
+  "p5.n60.decay_ms": {
+   "kind": "ms",
+   "tol": 55.2,
+   "value": 368.0
+  },
+  "p5.n60.h2_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": 5.199
+  },
+  "p5.n60.h3_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": -0.925
+  },
+  "p5.n60.h4_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": 1.314
+  },
+  "p5.n60.h5_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": -4.732
+  },
+  "p5.n60.peak_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": -14.884
+  },
+  "p5.n60.pitch_cents": {
+   "kind": "cents",
+   "tol": 3.0,
+   "value": 6.511
+  },
+  "p5.n60.release_ms": {
+   "kind": "ms",
+   "tol": 6.0,
+   "value": 36.0
+  },
+  "p5.n60.sustain_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": -0.071
+  },
+  "p5.n84.attack_ms": {
+   "kind": "ms",
+   "tol": 6.0,
+   "value": 12.0
+  },
+  "p5.n84.peak_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": -14.002
+  },
+  "p5.n84.pitch_cents": {
+   "kind": "cents",
+   "tol": 3.0,
+   "value": 7.775
+  },
+  "p5.n84.release_ms": {
+   "kind": "ms",
+   "tol": 6.0,
+   "value": 38.0
+  },
+  "p5.n84.sustain_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": -0.913
+  },
+  "p5.noise_floor_db": {
+   "kind": "floor_db",
+   "tol": 6.0,
+   "value": -120.0
+  },
+  "p5.vel32.centroid_hz": {
+   "kind": "hz",
+   "tol": 158.964,
+   "value": 3179.277
+  },
+  "p5.vel32.level_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": 0.0
+  },
+  "p5.vel80.centroid_hz": {
+   "kind": "hz",
+   "tol": 158.964,
+   "value": 3179.277
+  },
+  "p5.vel80.level_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": 0.0
+  },
   "p8.lr_corr": {
    "kind": "corr",
    "tol": 0.05,
@@ -1180,11 +1347,156 @@
    "kind": "db",
    "tol": 1.0,
    "value": 0.0
+  },
+  "p9.lr_corr": {
+   "kind": "corr",
+   "tol": 0.05,
+   "value": 1.0
+  },
+  "p9.n36.h2_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": -1.938
+  },
+  "p9.n36.peak_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": -8.417
+  },
+  "p9.n60.attack_ms": {
+   "kind": "ms",
+   "tol": 35.4,
+   "value": 236.0
+  },
+  "p9.n60.centroid_hz": {
+   "kind": "hz",
+   "tol": 287.205,
+   "value": 5744.102
+  },
+  "p9.n60.decay_ms": {
+   "kind": "ms",
+   "tol": 6.3,
+   "value": 42.0
+  },
+  "p9.n60.h2_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": -3.283
+  },
+  "p9.n60.h3_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": -5.498
+  },
+  "p9.n60.h4_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": -7.508
+  },
+  "p9.n60.h5_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": -7.301
+  },
+  "p9.n60.peak_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": -9.099
+  },
+  "p9.n60.pitch_cents": {
+   "kind": "cents",
+   "tol": 3.0,
+   "value": 1224.897
+  },
+  "p9.n60.release_ms": {
+   "kind": "ms",
+   "tol": 6.0,
+   "value": 40.0
+  },
+  "p9.n60.sustain_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": -0.65
+  },
+  "p9.n84.attack_ms": {
+   "kind": "ms",
+   "tol": 36.0,
+   "value": 240.0
+  },
+  "p9.n84.centroid_hz": {
+   "kind": "hz",
+   "tol": 305.929,
+   "value": 6118.572
+  },
+  "p9.n84.decay_ms": {
+   "kind": "ms",
+   "tol": 6.3,
+   "value": 42.0
+  },
+  "p9.n84.h3_db": {
+   "kind": "harmonic_db",
+   "tol": 1.5,
+   "value": 5.133
+  },
+  "p9.n84.release_ms": {
+   "kind": "ms",
+   "tol": 6.0,
+   "value": 40.0
+  },
+  "p9.n84.sustain_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": -0.233
+  },
+  "p9.noise_floor_db": {
+   "kind": "floor_db",
+   "tol": 6.0,
+   "value": -120.0
+  },
+  "p9.vel32.centroid_hz": {
+   "kind": "hz",
+   "tol": 287.205,
+   "value": 5744.102
+  },
+  "p9.vel32.level_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": 0.0
+  },
+  "p9.vel80.centroid_hz": {
+   "kind": "hz",
+   "tol": 287.205,
+   "value": 5744.102
+  },
+  "p9.vel80.level_db": {
+   "kind": "db",
+   "tol": 1.0,
+   "value": 0.0
   }
  },
  "unsteady": [
   "p0.n36.centroid_hz",
   "p4.n84.centroid_hz",
-  "p4.n84.decay_ms"
+  "p4.n84.decay_ms",
+  "p5.n84.centroid_hz",
+  "p5.n84.decay_ms",
+  "p5.n84.h2_db",
+  "p5.n84.h3_db",
+  "p5.n84.h4_db",
+  "p5.n84.h5_db",
+  "p9.n36.attack_ms",
+  "p9.n36.centroid_hz",
+  "p9.n36.decay_ms",
+  "p9.n36.h3_db",
+  "p9.n36.h4_db",
+  "p9.n36.h5_db",
+  "p9.n36.pitch_cents",
+  "p9.n36.release_ms",
+  "p9.n36.sustain_db",
+  "p9.n84.h2_db",
+  "p9.n84.h4_db",
+  "p9.n84.h5_db",
+  "p9.n84.peak_db",
+  "p9.n84.pitch_cents"
  ]
 }

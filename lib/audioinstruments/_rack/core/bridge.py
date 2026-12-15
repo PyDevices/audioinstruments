@@ -39,10 +39,16 @@ from .signal import (
     INT16_DTYPE,
     copy_into,
     create_buffer,
+    create_int16_buffer,
     from_int16,
     np,
     to_int16,
 )
+
+try:
+    import audiograph
+except ImportError:
+    audiograph = None
 
 try:
     import audiotone
@@ -129,6 +135,75 @@ def biquad_kwargs(block_size):
 def oscillator_available():
     """True when audiodsp has an Oscillator that runs at the rack's block size."""
     return audiovoices is not None and sized_node(audiovoices, "Oscillator")
+
+
+def node_frames(block_size):
+    """Split a large block into equal pulls so the node keeps its state across them."""
+    if block_size < 1:
+        raise ValueError("block size must be positive")
+    frames = min(block_size, NODE_MAX_FRAMES)
+    while block_size % frames:
+        frames -= 1
+    return frames
+
+
+class GraphBridge:
+    """Run one audiograph node on rack blocks.
+
+    The graph copies each input before it runs, so one int16 buffer serves
+    both inputs and both returns. A disconnected input gets silence.
+    """
+
+    def __init__(self, name, sample_rate, block_size, inputs=1, stereo=False):
+        if not hasattr(audiograph, "Graph") or not hasattr(audiograph, name):
+            raise ImportError("audiodsp with audiograph.%s is required" % name)
+        self.ag = audiograph
+        self.frames = n = node_frames(block_size)
+        self.graph = g = audiograph.Graph(
+            sample_rate=sample_rate, frames=n, nodes=1, buffers=inputs + 1 + stereo, queue=8
+        )
+        self.inputs = [g.buffer() for _ in range(inputs)]
+        self.left = g.buffer()
+        self.right = g.buffer() if stereo else None
+        self.node = g.add(
+            getattr(audiograph, name), audiograph.ALWAYS, self.inputs, self.left, self.right or 0
+        )
+        self._wire = create_int16_buffer(n)
+        self._tmp = create_buffer(n)
+
+    def reset(self):
+        self.graph.reset(self.node)
+
+    def set(self, index, value):
+        self.graph.set(self.node, index, value)
+
+    def _write(self, index, src):
+        if src is None:
+            self._wire[:] = 0
+        else:
+            to_int16(self._wire, src, self._tmp)
+        self.graph.write(self.inputs[index], self._wire)
+
+    def process(self, src, dst, cv=None, right=None):
+        n = self.frames
+        if len(dst) > n:
+            for i in range(0, len(dst), n):
+                self.process(
+                    src[i : i + n] if src is not None else None,
+                    dst[i : i + n],
+                    cv[i : i + n] if cv is not None else None,
+                    right[i : i + n] if right is not None else None,
+                )
+            return
+        self._write(0, src)
+        if len(self.inputs) > 1:
+            self._write(1, cv)
+        self.graph.run()
+        self.graph.read(self.left, self._wire)
+        from_int16(dst, self._wire)
+        if right is not None:
+            self.graph.read(self.right, self._wire)
+            from_int16(right, self._wire)
 
 
 class NodeBridge:
