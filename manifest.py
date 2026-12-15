@@ -7,7 +7,7 @@
 
 or name this directory in a firmware build's module list. Everything is
 Python. Include audiodev from OmniPython 0.9.1rc13 or later, ulab and
-audiodsp with its audio pump and audiograph.
+audiodsp 0.6.21rc4 or later with audiocomponent and audiograph.
 """
 
-package("audioinstruments", base_path="lib", opt=3)
+package("audioinstruments", base_path="lib", opt=3)  # noqa: F821 - provided by MicroPython
