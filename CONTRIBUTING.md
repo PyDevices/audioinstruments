@@ -12,7 +12,7 @@ CPython, in a venv with audiodsp installed from PyPI:
 
     uv venv --seed --python 3.12 .venv
     uv pip install --python .venv/bin/python \
-        "omnipython-audiodsp>=0.6.21rc4" "omnipython>=0.9.1rc13" pytest pytest-xdist ruff numpy
+        "omnipython-audiodsp>=0.6.21rc6" "omnipython>=0.9.1rc13" pytest pytest-xdist ruff numpy
     .venv/bin/python -m pytest -q -n auto
 
 `-n auto` spreads the tests over every core; the whole suite takes a few
