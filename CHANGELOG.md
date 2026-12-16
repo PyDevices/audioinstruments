@@ -2,6 +2,19 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.6rc6 (2026-12-16)
+
+- audioinstruments: build and test against audiodsp 0.6.21rc7 (#220)
+- tests: four threads build different instruments on first use (#219)
+- audioinstruments: build and test against audiodsp 0.6.21rc6 (#218)
+- Tonewheel3: mute the percussion oscillator at its source (#217)
+- rack: read complete audio blocks with one argument (#216)
+- rack: take the component contract from audiocomponent (#210)
+- PolyA6: render on CircuitPython (#213)
+- rack: use audiodev.pump for playback and offline rendering (#211)
+- rack: Spring, two-pole, ladder and overdrive cores run on the graph's nodes (#209)
+- Drum machines: reduce the compiled size of all four kits (#208)
+
 ## v0.5.6rc5 (2026-12-14)
 
 - instruments: run on audiodsp's five new modules (#206)
