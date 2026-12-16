@@ -16,6 +16,9 @@ on a virtual rack, rendered a block at a time on audiodsp.
 - More notes before stealing: PolyA6, Vocoder330, String Ensemble and Compact
   Organ hold one to three on an ESP32-P4. Lower each voice's cost, and give
   back what a board lost, such as Vocoder330's patches with no mic.
+- Tonewheel3 and Rhythm808 together on an ESP32-S31 over Bluetooth. Four
+  organ voices fit there; the drums on top need about a third more speed,
+  from 256-frame graph runs that sound the same and less per-block overhead.
 - Patch changes short enough to use mid-phrase. One that plugs other cables
   still takes 115 to 380 ms on an ESP32-P4 for most monosynths and the
   Patch2600, while the screen and MIDI input wait.
