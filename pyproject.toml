@@ -21,7 +21,7 @@ keywords = ["instruments", "synthesizer", "eurorack", "audio", "dsp", "micropyth
 dependencies = [
     "numpy>=1.20",
     "omnipython>=0.9.1rc13",
-    "omnipython-audiodsp>=0.6.21rc6",
+    "omnipython-audiodsp>=0.6.21rc7",
 ]
 
 [project.optional-dependencies]
