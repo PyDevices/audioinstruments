@@ -7,7 +7,7 @@
 NAME = "duosynth"
 DISPLAY_NAME = "DuoSynth"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6rc5"
+VERSION = "0.5.6rc6"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
