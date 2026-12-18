@@ -2,6 +2,13 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.6rc7 (2026-12-18)
+
+- Drums: 909 hats run their own metal bank, stopped while silent (#228)
+- Drums: 909 and electronic_drums5 kicks restart their sine on each strike (#227)
+- Rhythm808: every bass drum hit sounds the same, and reset() starts over (#224)
+- Roadmap: Tonewheel3 with Rhythm808 on an ESP32-S31 over Bluetooth (#222)
+
 ## v0.5.6rc6 (2026-12-16)
 
 - audioinstruments: build and test against audiodsp 0.6.21rc7 (#220)
