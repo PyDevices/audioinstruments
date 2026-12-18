@@ -512,8 +512,8 @@ class BridgedTGraph:
     ``RimShotCore`` or ``NoiseSnareCore`` strikes its tones twice on one gate edge
     (once in the core's ``trigger``, again when ``tone.render(gate)`` sees the edge),
     so those modules pass ``amp_step=0.40``. The click is assigned, not added, so it
-    stays at ``velocity`` either way. The rack also freezes its oscillator while
-    silent; the node's free-runs.
+    stays at ``velocity`` either way. The oscillator restarts its phase on each
+    gate edge, so every hit starts the sine where a new instrument's first hit does.
     """
 
     def __init__(self, f, gate, out, *, sample_rate, noise=False):
@@ -534,7 +534,7 @@ class BridgedTGraph:
 
         self.n_amp = f.add(ag.DECAY, (gate, b_vel), b_amp)
         self.n_sweep = f.add(ag.DECAY, (gate, b_drop), b_sweep)
-        self.n_osc = f.add(ag.OSC, (b_sweep, None, None, None), b_tone)
+        self.n_osc = f.add(ag.OSC, (b_sweep, None, None, gate), b_tone)
         f.set(self.n_osc, ag.OSC_WAVEFORM, 8)
         f.set(self.n_osc, ag.OSC_LEVEL, 0.25)
         f.set(self.n_osc, ag.OSC_PITCH_OCTAVES, 20.0)
