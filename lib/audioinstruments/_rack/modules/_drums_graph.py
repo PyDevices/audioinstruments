@@ -814,9 +814,11 @@ class MetallicBankGraph:
     the DECAY velocity is ``v``. The cymbal's low envelope is scanned inside its
     own ``render``, which forces 1.0, so its velocity is open.
 
-    The rack freezes the bank while the envelope is silent; the node's
-    oscillators free-run, so a second hit on the same bank lands at a different
-    phase.
+    The rack freezes the bank while the envelope is silent. A hat's bank does
+    the same: it is a part of its own, which stops while the hat is silent, so
+    every hit starts from the same phase. The cymbals' bank, and a hat's in a
+    graph with no spare group, free-run, so a second hit on the same bank lands
+    at a different phase.
     """
 
     FREQS = (205.3, 304.4, 369.6, 522.7, 540.0, 800.0)
@@ -833,8 +835,9 @@ class MetallicBankGraph:
         self.ag = ag
         self.f = f
         self.kind = kind
-        # Hats under their own envelope are all one part: the bank stops with it, as the
-        # rack's does while the envelope is silent.
+        # Every hat bank is a part of its own, enveloped or not (the 909's envelope comes
+        # after its crush): the bank stops with the part, as the rack's does while the
+        # envelope is silent.
         parts = Parts.of(f) if kind == "hats" else None
         g = parts.group() if parts is not None else None
 
