@@ -8,6 +8,7 @@ from ...core.jack import SignalType
 from ...core.module import Module
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import SweptOscillatorDrumCore
+from .._drums_graph import swept_sine
 
 CHANNEL_SPECS = {
     "bd": {
@@ -225,9 +226,8 @@ class ElectronicDrums5Voice(Module):
     def fragment(self, f):
         """The swept tone, click and noise of ``SweptOscillatorDrumCore`` as graph nodes.
 
-        The tone is an OSC sine (the rack shapes a triangle toward a sine; a sine
-        that starts a quarter-cycle behind agrees with that shape to a few counts)
-        under a DECAY amp-minus-rise, with a DECAY on the pitch for the sweep. The
+        The tone is an OSC triangle bent toward a sine as the rack does, restarted on
+        every strike by the gate, under a DECAY amp-minus-rise, with a DECAY on the pitch for the sweep. The
         click is a DECAY through a one-pole (SAMPLE_HOLD lag) plus a high-passed
         noise burst on the same envelope. The noise mix is NOISE through a BIQUAD
         under its own DECAY.
@@ -256,10 +256,7 @@ class ElectronicDrums5Voice(Module):
 
         self._n_amp = f.add(ag.DECAY, (gate, b_vel), b_amp)
         self._n_sweep = f.add(ag.DECAY, (gate, b_drop), b_sweep)
-        self._n_osc = f.add(ag.OSC, (b_sweep, None, None, None), b_tone)
-        f.set(self._n_osc, ag.OSC_WAVEFORM, 8)
-        f.set(self._n_osc, ag.OSC_LEVEL, 0.25)
-        f.set(self._n_osc, ag.OSC_PITCH_OCTAVES, 20.0)
+        self._n_osc, _, _ = swept_sine(f, b_sweep, gate, b_tone)
         self._n_tone_vca = f.add(ag.VCA, (b_tone, b_amp, None), b_tone_env)
         f.set(self._n_tone_vca, ag.VCA_SELECT, 0.0)
         f.set(self._n_tone_vca, ag.VCA_GAIN, 1.0)
