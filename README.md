@@ -9,7 +9,7 @@ You need Python 3.12 or later, numpy, OmniPython and audiodsp.
 ```sh
 git clone https://github.com/PyDevices/audioinstruments && cd audioinstruments
 uv venv --seed --python 3.12 .venv
-uv pip install --python .venv/bin/python "omnipython>=0.9.1rc13" "omnipython-audiodsp>=0.6.21rc7" numpy
+uv pip install --python .venv/bin/python "omnipython>=0.9.1rc13" "omnipython-audiodsp>=0.6.21rc10" numpy
 ```
 
 ## Try it
