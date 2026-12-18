@@ -227,10 +227,10 @@ class ElectronicDrums5Voice(Module):
         """The swept tone, click and noise of ``SweptOscillatorDrumCore`` as graph nodes.
 
         The tone is an OSC triangle bent toward a sine as the rack does, restarted on
-        every strike by the gate, under a DECAY amp-minus-rise, with a DECAY on the pitch for the sweep. The
-        click is a DECAY through a one-pole (SAMPLE_HOLD lag) plus a high-passed
-        noise burst on the same envelope. The noise mix is NOISE through a BIQUAD
-        under its own DECAY.
+        every strike by the gate, under a DECAY amp-minus-rise, with a DECAY on the
+        pitch for the sweep. The click is a DECAY through a one-pole (SAMPLE_HOLD
+        lag) plus a high-passed noise burst on the same envelope. The noise mix is
+        NOISE through a BIQUAD under its own DECAY.
         """
         import math
 
