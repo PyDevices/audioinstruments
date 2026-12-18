@@ -98,7 +98,7 @@ jobs:
     env:
       MICROPYTHON_REF: v1.29.0
       ULAB_REF: 6.7.3
-      AUDIODSP_REF: v0.6.21rc7
+      AUDIODSP_REF: v0.6.21rc10
       OMNIPYTHON_REF: v0.9.1rc13
     steps:
       - uses: actions/checkout@v7
