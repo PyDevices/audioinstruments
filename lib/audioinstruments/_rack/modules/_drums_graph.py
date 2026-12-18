@@ -953,11 +953,43 @@ class MetallicBankGraph:
             f.reset(node)
 
 
+#: A triangle bent toward the rack's ``x * (1.5 - 0.5 x^2)`` sine: ``SHAPE_LINEAR * x +
+#: SHAPE_TANH * tanh(SHAPE_K * x)``, the least-squares fit, within 1.5% of it.
+SHAPE_K = 0.8
+SHAPE_LINEAR = -1.497
+SHAPE_TANH = 3.781
+
+
+def swept_sine(f, pitch, gate, out):
+    """The rack's drum tone as nodes: a triangle restarted by ``gate``, bent toward a sine.
+
+    The rack starts its triangle at its low point on a new instrument and shapes it with
+    ``x * (1.5 - 0.5 x^2)``. A sine could only restart at zero, so this restarts a
+    triangle, which starts low, and bends it. Returns the oscillator, the bend and the
+    sum (the node that writes ``out``).
+    """
+    import audiograph as ag
+
+    tri, bent = f.buffer(), f.buffer()
+    osc = f.add(ag.OSC, (pitch, None, None, gate), tri)
+    f.set(osc, ag.OSC_WAVEFORM, 4)
+    f.set(osc, ag.OSC_LEVEL, 0.25)
+    f.set(osc, ag.OSC_PITCH_OCTAVES, 20.0)
+    shape = f.add(ag.TANH, (tri,), bent)
+    f.set(shape, ag.TANH_DRIVE, 2.0 * SHAPE_K)
+    f.set(shape, ag.TANH_LEVEL, 0.5 * SHAPE_TANH)
+    total = f.add(ag.MIX, (tri, bent), out)
+    f.set(total, 0, SHAPE_LINEAR)
+    f.set(total, 1, 1.0)
+    return osc, shape, total
+
+
 class SweptOscGraph:
     """``SweptOscillatorDrumCore`` as nodes: shaped sine under amp-minus-rise, click, noise.
 
-    The rack shapes a triangle toward a sine with ``x * (1.5 - 0.5 x^2)``; an OSC
-    sine primed a quarter-cycle behind agrees with that shape to a few counts.
+    The rack shapes a triangle toward a sine with ``x * (1.5 - 0.5 x^2)``; a triangle
+    bent by a tanh agrees with that shape to within 1.5%, and ``gate`` restarts it on
+    every strike, so each hit starts where a new instrument's first does.
     The tone is under a DECAY amp-minus-rise, the pitch bend a DECAY into the
     OSC's pitch. The click is a DECAY through a one-pole (SAMPLE_HOLD lag) plus
     a high-passed noise burst on the same envelope. The noise mix is white
@@ -988,10 +1020,7 @@ class SweptOscGraph:
 
         self.n_amp = f.add(ag.DECAY, (gate, b_vel), b_amp)
         self.n_sweep = f.add(ag.DECAY, (gate, b_drop), b_sweep)
-        self.n_osc = f.add(ag.OSC, (b_sweep, None, None, None), b_tone)
-        f.set(self.n_osc, ag.OSC_WAVEFORM, 8)
-        f.set(self.n_osc, ag.OSC_LEVEL, 0.25)
-        f.set(self.n_osc, ag.OSC_PITCH_OCTAVES, 20.0)
+        self.n_osc, self.n_shape, self.n_sine = swept_sine(f, b_sweep, gate, b_tone)
         self.n_tone_vca = f.add(ag.VCA, (b_tone, b_amp, None), b_tone_env)
         f.set(self.n_tone_vca, ag.VCA_SELECT, 0.0)
         f.set(self.n_tone_vca, ag.VCA_GAIN, 1.0)
