@@ -507,13 +507,14 @@ class BridgedTGraph:
     impulse. The noise mix is white through PINK under its own DECAY. ``gain``
     is the module's ``scale(out, gain)``, folded into the MIX.
 
-    The rack adds ``velocity * amp_step`` to amp on a retrigger and DECAY replaces,
-    so two hits closer than the ring add on the rack and reset on the graph. A
+    The rack adds ``velocity * amp_step`` to amp on a retrigger, and so does the amp
+    (``carried_amp``), so two hits closer than the ring stack on both. A
     ``RimShotCore`` or ``NoiseSnareCore`` strikes its tones twice on one gate edge
     (once in the core's ``trigger``, again when ``tone.render(gate)`` sees the edge),
     so those modules pass ``amp_step=0.40``. The click is assigned, not added, so it
-    stays at ``velocity`` either way. The oscillator restarts its phase on each
-    gate edge, so every hit starts the sine where a new instrument's first hit does.
+    stays at ``velocity`` either way. The oscillator restarts its phase on each strike
+    that finds the amp silent, so every hit that starts from silence starts the sine
+    where a new instrument's first hit does, and a re-strike lets it run on.
     """
 
     def __init__(self, f, gate, out, *, sample_rate, noise=False):
@@ -532,9 +533,9 @@ class BridgedTGraph:
         self.n_drop = f.add(ag.CONST, (), b_drop)
         self.n_click_vel = f.add(ag.CONST, (), b_click_vel)
 
-        self.n_amp = f.add(ag.DECAY, (gate, b_vel), b_amp)
+        self.n_amp, self.n_amp_idle, b_idle = carried_amp(f, gate, b_vel, b_amp)
         self.n_sweep = f.add(ag.DECAY, (gate, b_drop), b_sweep)
-        self.n_osc = f.add(ag.OSC, (b_sweep, None, None, gate), b_tone)
+        self.n_osc = f.add(ag.OSC, (b_sweep, None, None, b_idle), b_tone)
         f.set(self.n_osc, ag.OSC_WAVEFORM, 8)
         f.set(self.n_osc, ag.OSC_LEVEL, 0.25)
         f.set(self.n_osc, ag.OSC_PITCH_OCTAVES, 20.0)
@@ -611,9 +612,9 @@ class BridgedTGraph:
         f.set(self.n_click_vel, 0, v * unit)
 
         f.set(self.n_osc, ag.OSC_FREQUENCY, f0)
-        f.set(self.n_amp, ag.DECAY_DECAY, max(0.01, decay_sec))
-        f.set(self.n_amp, ag.DECAY_RESTRIKE, max(0.01, decay_sec))
-        f.set(self.n_amp, ag.DECAY_RISE, rise_sec)
+        set_carried_amp(
+            f, self.n_amp, self.n_amp_idle, decay_sec=max(0.01, decay_sec), rise_sec=rise_sec
+        )
         f.set(self.n_sweep, ag.DECAY_DECAY, max(0.001, bend_time_sec) * LN_100)
         f.set(self.n_sweep, ag.DECAY_RESTRIKE, max(0.001, bend_time_sec) * LN_100)
         f.set(self.n_click_env, ag.DECAY_DECAY, click_sec)
@@ -630,7 +631,14 @@ class BridgedTGraph:
             f.set(self.n_mix, 2, 1.0)
 
     def reset(self, f):
-        nodes = [self.n_amp, self.n_sweep, self.n_tone_vca, self.n_click_env, self.n_click_lp]
+        nodes = [
+            self.n_amp,
+            self.n_amp_idle,
+            self.n_sweep,
+            self.n_tone_vca,
+            self.n_click_env,
+            self.n_click_lp,
+        ]
         if self.n_white is not None:
             nodes.extend([self.n_white, self.n_noise_env, self.n_noise_vca])
         for node in nodes:
@@ -960,18 +968,50 @@ SHAPE_LINEAR = -1.497
 SHAPE_TANH = 3.781
 
 
-def swept_sine(f, pitch, gate, out):
-    """The rack's drum tone as nodes: a triangle restarted by ``gate``, bent toward a sine.
+def carried_amp(f, gate, velocity, out):
+    """``SweptOscillatorDrumCore``'s amp as nodes: a strike adds to the level still ringing.
+
+    The rack's ``trigger`` does ``amp += velocity``, so a hit struck again over a ringing
+    one stacks on it. ``DECAY_CARRY`` does the same in the graph. The tone's oscillator
+    runs on through such a re-strike and restarts only when the hit starts from silence,
+    which a second ``DECAY``, set alongside the first, reports as a one-sample pulse.
+    Returns the amp node, the pulse node and the pulse's buffer; ``set_carried_amp``
+    sets both nodes' times together.
+    """
+    import audiograph as ag
+
+    pulse_buf = f.buffer()
+    pulse = f.add(ag.DECAY, (gate, velocity), pulse_buf)
+    amp = f.add(ag.DECAY, (gate, velocity), out)
+    for node in (pulse, amp):
+        f.set(node, ag.DECAY_CARRY, 1)
+    f.set(pulse, ag.DECAY_IDLE_PULSE, 1)
+    return amp, pulse, pulse_buf
+
+
+def set_carried_amp(f, amp, pulse, *, decay_sec, rise_sec):
+    """Give a ``carried_amp``'s two nodes the same fall and rise, so the pulse tracks the amp."""
+    import audiograph as ag
+
+    for node in (amp, pulse):
+        f.set(node, ag.DECAY_DECAY, decay_sec)
+        f.set(node, ag.DECAY_RESTRIKE, decay_sec)
+        f.set(node, ag.DECAY_RISE, rise_sec)
+
+
+def swept_sine(f, pitch, gate, out, sync=None):
+    """The rack's drum tone as nodes: a triangle restarted by ``sync``, bent toward a sine.
 
     The rack starts its triangle at its low point on a new instrument and shapes it with
     ``x * (1.5 - 0.5 x^2)``. A sine could only restart at zero, so this restarts a
-    triangle, which starts low, and bends it. Returns the oscillator, the bend and the
-    sum (the node that writes ``out``).
+    triangle, which starts low, and bends it. ``sync`` restarts it; with none, every
+    strike on ``gate`` does. Returns the oscillator, the bend and the sum (the node that
+    writes ``out``).
     """
     import audiograph as ag
 
     tri, bent = f.buffer(), f.buffer()
-    osc = f.add(ag.OSC, (pitch, None, None, gate), tri)
+    osc = f.add(ag.OSC, (pitch, None, None, gate if sync is None else sync), tri)
     f.set(osc, ag.OSC_WAVEFORM, 4)
     f.set(osc, ag.OSC_LEVEL, 0.25)
     f.set(osc, ag.OSC_PITCH_OCTAVES, 20.0)
@@ -988,8 +1028,9 @@ class SweptOscGraph:
     """``SweptOscillatorDrumCore`` as nodes: shaped sine under amp-minus-rise, click, noise.
 
     The rack shapes a triangle toward a sine with ``x * (1.5 - 0.5 x^2)``; a triangle
-    bent by a tanh agrees with that shape to within 1.5%, and ``gate`` restarts it on
-    every strike, so each hit starts where a new instrument's first does.
+    bent by a tanh agrees with that shape to within 1.5%, and it restarts on every strike
+    that finds the amp silent, so each hit from silence starts where a new instrument's
+    first does and a re-strike over a ringing hit carries on from where it was.
     The tone is under a DECAY amp-minus-rise, the pitch bend a DECAY into the
     OSC's pitch. The click is a DECAY through a one-pole (SAMPLE_HOLD lag) plus
     a high-passed noise burst on the same envelope. The noise mix is white
@@ -1018,9 +1059,9 @@ class SweptOscGraph:
         self.n_drop = f.add(ag.CONST, (), b_drop)
         self.n_click_vel = f.add(ag.CONST, (), b_click_vel)
 
-        self.n_amp = f.add(ag.DECAY, (gate, b_vel), b_amp)
+        self.n_amp, self.n_amp_idle, b_idle = carried_amp(f, gate, b_vel, b_amp)
         self.n_sweep = f.add(ag.DECAY, (gate, b_drop), b_sweep)
-        self.n_osc, self.n_shape, self.n_sine = swept_sine(f, b_sweep, gate, b_tone)
+        self.n_osc, self.n_shape, self.n_sine = swept_sine(f, b_sweep, gate, b_tone, sync=b_idle)
         self.n_tone_vca = f.add(ag.VCA, (b_tone, b_amp, None), b_tone_env)
         f.set(self.n_tone_vca, ag.VCA_SELECT, 0.0)
         f.set(self.n_tone_vca, ag.VCA_GAIN, 1.0)
@@ -1098,9 +1139,9 @@ class SweptOscGraph:
         f.set(self.n_click_vel, 0, v * (1.0 + 0.4 * accent) * unit)
 
         f.set(self.n_osc, ag.OSC_FREQUENCY, f0)
-        f.set(self.n_amp, ag.DECAY_DECAY, max(0.01, decay_sec))
-        f.set(self.n_amp, ag.DECAY_RESTRIKE, max(0.01, decay_sec))
-        f.set(self.n_amp, ag.DECAY_RISE, rise_sec)
+        set_carried_amp(
+            f, self.n_amp, self.n_amp_idle, decay_sec=max(0.01, decay_sec), rise_sec=rise_sec
+        )
         f.set(self.n_sweep, ag.DECAY_DECAY, max(0.001, bend_time_sec) * LN_100)
         f.set(self.n_sweep, ag.DECAY_RESTRIKE, max(0.001, bend_time_sec) * LN_100)
         f.set(self.n_click_env, ag.DECAY_DECAY, click_sec)
@@ -1134,6 +1175,7 @@ class SweptOscGraph:
     def reset(self, f):
         nodes = [
             self.n_amp,
+            self.n_amp_idle,
             self.n_sweep,
             self.n_tone_vca,
             self.n_click_env,

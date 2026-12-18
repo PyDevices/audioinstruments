@@ -8,7 +8,7 @@ from ...core.jack import SignalType
 from ...core.module import Module
 from ...core.signal import DEFAULT_BLOCK_SIZE, DEFAULT_SAMPLE_RATE, scale
 from ...dsp.drums import SweptOscillatorDrumCore
-from .._drums_graph import swept_sine
+from .._drums_graph import carried_amp, set_carried_amp, swept_sine
 
 CHANNEL_SPECS = {
     "bd": {
@@ -254,9 +254,9 @@ class ElectronicDrums5Voice(Module):
         self._n_drop = f.add(ag.CONST, (), b_drop)
         self._n_click_vel = f.add(ag.CONST, (), b_click_vel)
 
-        self._n_amp = f.add(ag.DECAY, (gate, b_vel), b_amp)
+        self._n_amp, self._n_amp_idle, b_idle = carried_amp(f, gate, b_vel, b_amp)
         self._n_sweep = f.add(ag.DECAY, (gate, b_drop), b_sweep)
-        self._n_osc, _, _ = swept_sine(f, b_sweep, gate, b_tone)
+        self._n_osc, _, _ = swept_sine(f, b_sweep, gate, b_tone, sync=b_idle)
         self._n_tone_vca = f.add(ag.VCA, (b_tone, b_amp, None), b_tone_env)
         f.set(self._n_tone_vca, ag.VCA_SELECT, 0.0)
         f.set(self._n_tone_vca, ag.VCA_GAIN, 1.0)
@@ -316,6 +316,7 @@ class ElectronicDrums5Voice(Module):
         # as Poly6: not the oscillator, so the sine keeps the quarter-cycle the prime set
         for node in (
             self._n_amp,
+            self._n_amp_idle,
             self._n_sweep,
             self._n_tone_vca,
             self._n_click_env,
@@ -379,9 +380,9 @@ class ElectronicDrums5Voice(Module):
         f.set(self._n_click_vel, 0, vel_gain * 1.2 * unit)
 
         f.set(self._n_osc, ag.OSC_FREQUENCY, f0)
-        f.set(self._n_amp, ag.DECAY_DECAY, max(0.01, decay_sec))
-        f.set(self._n_amp, ag.DECAY_RESTRIKE, max(0.01, decay_sec))
-        f.set(self._n_amp, ag.DECAY_RISE, rise_sec)
+        set_carried_amp(
+            f, self._n_amp, self._n_amp_idle, decay_sec=max(0.01, decay_sec), rise_sec=rise_sec
+        )
         f.set(self._n_sweep, ag.DECAY_DECAY, spec["bend_time_sec"] * 4.60517)
         f.set(self._n_sweep, ag.DECAY_RESTRIKE, spec["bend_time_sec"] * 4.60517)
         f.set(self._n_click_env, ag.DECAY_DECAY, click_sec)
