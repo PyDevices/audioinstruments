@@ -1,12 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Brad Barnett
 #
 # SPDX-License-Identifier: MIT
-"""Identical bass drum hits sound identical, and ``reset()`` starts a new instrument's pattern.
+"""Identical tuned drum hits sound identical, and ``reset()`` starts a new instrument's pattern.
 
-The compiled Rhythm808's bass drum tone is a sine that kept its phase between
-hits, so with the hits an even gap apart every other one started the sine at a
-different point and came out about 1.3 dB quieter. The sine now restarts on every
-strike.
+The compiled drums' sine tones kept their phase between hits, so with the hits an
+even gap apart every other one started the sine at a different point (about
+1.3 dB on the Rhythm808 bass drum). The sine now restarts on every strike.
 """
 
 import audiocore
@@ -27,7 +26,7 @@ WINDOW = 14400
 TOLERANCE_DB = 0.1
 
 
-def _kick_levels(inst, count):
+def _kick_levels(inst, count, key=36):
     """RMS over the 0.3 s after each of ``count`` kicks, each at the same place in its block."""
     start = BLOCK * 100 + 48
     total = start + GAP * count + 20000
@@ -41,9 +40,9 @@ def _kick_levels(inst, count):
     for block in range(total // BLOCK):
         for kind, pos in events.get(block, []):
             if kind == "on":
-                inst.note_on(36, 120, sample_position=pos)
+                inst.note_on(key, 120, sample_position=pos)
             else:
-                inst.note_off(36, sample_position=pos)
+                inst.note_off(key, sample_position=pos)
         out.append(bytes(audiocore.get_buffer(inst.output)[1]))
     pcm = np.frombuffer(b"".join(out), dtype="<i2").astype(np.float32).reshape(-1, 2)
     x = pcm.mean(axis=1) / 32768
@@ -55,8 +54,8 @@ def _kick_levels(inst, count):
     return levels
 
 
-def _new():
-    return audioinstruments.create("rhythm808", SAMPLE_RATE, channel_count=2)
+def _new(name="rhythm808"):
+    return audioinstruments.create(name, SAMPLE_RATE, channel_count=2)
 
 
 def _db(a, b):
@@ -82,3 +81,21 @@ def test_reset_starts_the_pattern_over():
     _kick_levels(inst, 7)
     inst.reset()
     assert _kick_levels(inst, 6) == pytest.approx(_kick_levels(_new(), 6), abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    "name, key",
+    [
+        ("rhythm808", 41),
+        ("rhythm808", 62),
+        ("rhythm606", 36),
+        ("rhythm606", 41),
+        ("rhythm78", 36),
+        ("rhythm78", 64),
+        ("rhythm909", 41),
+    ],
+)
+def test_other_tuned_drums_repeat_the_same(name, key):
+    first = _kick_levels(_new(name), 1, key)[0]
+    for level in _kick_levels(_new(name), 6, key):
+        assert abs(_db(level, first)) < TOLERANCE_DB
