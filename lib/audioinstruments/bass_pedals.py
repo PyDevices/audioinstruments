@@ -7,7 +7,7 @@
 NAME = "bass_pedals"
 DISPLAY_NAME = "Bass Pedals"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6rc7"
+VERSION = "0.5.6rc8"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (

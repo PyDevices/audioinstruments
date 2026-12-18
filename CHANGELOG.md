@@ -2,6 +2,10 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.6rc8 (2026-12-18)
+
+- Drums: a bass drum struck again while it rings stacks on the hit, as the rack's does (#231)
+
 ## v0.5.6rc7 (2026-12-18)
 
 - Drums: 909 hats run their own metal bank, stopped while silent (#228)
