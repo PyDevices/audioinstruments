@@ -96,6 +96,9 @@ def test_reset_starts_the_pattern_over():
         ("rhythm909", 38),
         ("rhythm909", 41),
         ("electronic_drums5", 36),
+        ("rhythm909", 42),
+        ("rhythm909", 44),
+        ("rhythm909", 46),
     ],
 )
 def test_other_tuned_drums_repeat_the_same(name, key):

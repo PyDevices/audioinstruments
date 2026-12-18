@@ -835,7 +835,7 @@ class MetallicBankGraph:
         self.kind = kind
         # Hats under their own envelope are all one part: the bank stops with it, as the
         # rack's does while the envelope is silent.
-        parts = Parts.of(f) if kind == "hats" and enveloped else None
+        parts = Parts.of(f) if kind == "hats" else None
         g = parts.group() if parts is not None else None
 
         b_vel, b_env = f.buffer(), f.buffer()
@@ -880,6 +880,7 @@ class MetallicBankGraph:
                 n_vca = f.add(ag.VCA, (b_filt, b_env, None), out, group=g)
                 f.set(n_vca, ag.VCA_SELECT, 0.0)
                 self.n_vcas.append(n_vca)
+            if parts is not None:
                 parts.close(g, (self.n_env,))
             self.n_mix = None
         else:

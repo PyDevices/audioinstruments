@@ -209,12 +209,12 @@ def test_the_rhythm909_compiles_every_module():
     rack.deinit()
 
 
-def test_the_hats_and_cymbals_ring_from_one_metal_bank():
+def test_the_cymbals_ring_from_the_kit_metal_bank_and_the_hats_from_their_own():
     inst = adapter.create(48000, voice="rhythm909", output="pull")
     try:
         group, _ = inst._compiled._shared["rhythm909.metal"]
         joined = [f for f in inst._compiled.fragments if f.joined & (1 << group)]
-        assert len(joined) == 4  # closed hat, open hat, crash, ride
+        assert len(joined) == 2  # crash, ride: the hats keep a bank each, as the rack's do
         cymbals = [f for f in joined if "own_bank" in f.switches]
         assert len(cymbals) == 2
         assert not any(f.switches["own_bank"][1] for f in cymbals)
