@@ -7,7 +7,7 @@
 NAME = "soundfont_drums"
 DISPLAY_NAME = "SoundFont Drums"
 CATEGORIES = ("Drum", "Sampler")
-VERSION = "0.5.6rc6"
+VERSION = "0.5.6rc7"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
