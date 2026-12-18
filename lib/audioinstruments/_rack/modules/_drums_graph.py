@@ -367,13 +367,13 @@ def _pulse_bank(f, ag, freqs, group=None):
 def shared_909_bank(f, ag):
     """The 909's metal bank, one for the whole kit: the buffer of its six pulses' sum.
 
-    The closed and open hats, the crash and the ride all ring from the same six
-    pulses at ``MetallicBankGraph.FREQS``, each through its own filters and
-    envelopes, so the bank costs once however many of them are sounding. It runs
-    while any of them does. Its oscillators free-run across strikes and voices, so
-    two of these voices that overlap hear the bank at the same phase.
+    The crash and the ride ring from the same six pulses at
+    ``MetallicBankGraph.FREQS``, each through its own filters and envelopes, so the
+    bank costs once however many of them are sounding. It runs while either does.
+    Its oscillators free-run across strikes and voices, so two cymbals that overlap
+    hear the bank at the same phase.
 
-    Returns None when the graph has no group to spare; the voice then builds a bank
+    Returns None when the graph has no group to spare; the cymbal then builds a bank
     of its own.
     """
 
@@ -828,7 +828,7 @@ class MetallicBankGraph:
     BANK_SCALE = 1.0
     BANK_GAIN = 1.0
 
-    def __init__(self, f, gate, out, *, kind="hats", enveloped=True, shared=False):
+    def __init__(self, f, gate, out, *, kind="hats", enveloped=True):
         import audiograph as ag
         import audiotone
 
@@ -842,24 +842,20 @@ class MetallicBankGraph:
         g = parts.group() if parts is not None else None
 
         b_vel, b_env = f.buffer(), f.buffer()
-        #: The bank's oscillators as (node, buffer); empty when it rings from the kit's
-        #: shared bank (``shared``, the 909's, see ``shared_909_bank``).
+        #: The bank's oscillators as (node, buffer).
         self.n_oscs = []
-        self.n_sum = None
-        b_sum = shared_909_bank(f, ag) if shared else None
-        if b_sum is None:
-            b_sum = f.buffer()
-            for freq in self.FREQS:
-                buf = f.buffer()
-                node = f.add(ag.OSC, (None, None, None, None), buf, group=g)
-                f.set(node, ag.OSC_WAVEFORM, 2)
-                f.set(node, ag.OSC_LEVEL, 0.25 * self.BANK_SCALE)
-                f.set(node, ag.OSC_FREQUENCY, freq)
-                f.set(node, ag.OSC_PULSE_WIDTH, 0.5)
-                self.n_oscs.append((node, buf))
-            self.n_sum = f.add(ag.MIX, tuple(buf for _, buf in self.n_oscs), b_sum, group=g)
-            for i in range(len(self.n_oscs)):
-                f.set(self.n_sum, i, 1.0)
+        b_sum = f.buffer()
+        for freq in self.FREQS:
+            buf = f.buffer()
+            node = f.add(ag.OSC, (None, None, None, None), buf, group=g)
+            f.set(node, ag.OSC_WAVEFORM, 2)
+            f.set(node, ag.OSC_LEVEL, 0.25 * self.BANK_SCALE)
+            f.set(node, ag.OSC_FREQUENCY, freq)
+            f.set(node, ag.OSC_PULSE_WIDTH, 0.5)
+            self.n_oscs.append((node, buf))
+        self.n_sum = f.add(ag.MIX, tuple(buf for _, buf in self.n_oscs), b_sum, group=g)
+        for i in range(len(self.n_oscs)):
+            f.set(self.n_sum, i, 1.0)
 
         self.n_vel = f.add(ag.CONST, (), b_vel, group=g)
         self.n_env = f.add(ag.DECAY, (gate, b_vel), b_env, group=g)
