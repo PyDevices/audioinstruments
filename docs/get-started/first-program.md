@@ -13,7 +13,7 @@ print(inst.macro_labels[:4])
 inst.note_on(60, 100)
 for n in range(6):
     inst.fill()
-    result, data = audiocore.get_buffer(inst.output, False, 0)
+    result, data = audiocore.get_buffer(inst.output)
     samples = memoryview(bytes(data)).cast("h")
     print(n, max(abs(s) for s in samples))
 inst.deinit()
