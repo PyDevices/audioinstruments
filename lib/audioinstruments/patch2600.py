@@ -7,7 +7,7 @@
 NAME = "patch2600"
 DISPLAY_NAME = "Patch2600"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6rc9"
+VERSION = "0.5.7"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (

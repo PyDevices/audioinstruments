@@ -2,6 +2,10 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.7 (2026-12-25)
+
+- Throwaway section to prove the release check
+
 ## v0.5.6rc9 (2026-12-25)
 
 - packaging: omnipython-audioinstruments names its repository, so About lists it (#236)
