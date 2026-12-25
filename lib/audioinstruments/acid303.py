@@ -7,7 +7,7 @@
 NAME = "acid303"
 DISPLAY_NAME = "Acid303"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.7"
+VERSION = "0.5.6rc9"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
