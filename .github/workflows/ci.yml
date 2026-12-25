@@ -8,6 +8,10 @@ name: CI
 # names no earlier commit, or the runner can't find it, the push checks everything.
 # A manual run checks everything.
 #
+# A release pull request (VERSION, CHANGELOG.md and the faces' VERSION lines)
+# runs the `release` job in place of the tests: it checks the version, the
+# changelog section and that every face naming the old version names the new one.
+#
 # MicroPython (tests/mpy) has its own job, `mpy`: it builds the unix port with
 # ulab and audiodsp and runs `micropython tests/mpy/run.py`. It runs when a change
 # touches lib/, tests/mpy/, tools/, examples/, manifest.py or this workflow, and
@@ -29,7 +33,15 @@ permissions:
   contents: read
 
 jobs:
+  release:
+    uses: PyDevices/.github/.github/workflows/reusable-release-pr-check.yml@publishing-v37
+    with:
+      release-files: |
+        lib/audioinstruments/*.py
+
   check:
+    needs: release
+    if: needs.release.outputs.release-only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -93,6 +105,8 @@ jobs:
   # with audiodsp and ulab, with the pins below. Documentation-only changes can't
   # change the result, so they skip the build.
   mpy:
+    needs: release
+    if: needs.release.outputs.release-only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
