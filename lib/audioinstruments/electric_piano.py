@@ -7,7 +7,7 @@
 NAME = "electric_piano"
 DISPLAY_NAME = "Electric Piano"
 CATEGORIES = ("Piano",)
-VERSION = "0.5.6rc8"
+VERSION = "0.5.6rc9"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (

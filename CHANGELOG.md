@@ -2,6 +2,12 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.5.6rc9 (2026-12-25)
+
+- packaging: omnipython-audioinstruments names its repository, so About lists it (#236)
+- CI: omnipython and audiodsp are floors, not exact pins (#234)
+- Docs: get_buffer takes the output alone (#233)
+
 ## v0.5.6rc8 (2026-12-18)
 
 - Drums: a bass drum struck again while it rings stacks on the hit, as the rack's does (#231)
