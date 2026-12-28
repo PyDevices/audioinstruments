@@ -7,7 +7,7 @@
 NAME = "poly5"
 DISPLAY_NAME = "Poly5"
 CATEGORIES = ("Synth",)
-VERSION = "0.5.6rc9"
+VERSION = "0.6.0"
 VENDOR = "PyDevices"
 
 MACRO_LABELS = (
