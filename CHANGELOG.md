@@ -2,6 +2,11 @@
 
 All notable changes to `audioinstruments` are recorded here.
 
+## v0.6.0 (2026-12-28)
+
+- Floors: omnipython 0.10.0 and audiodsp 0.7.0 (#240)
+- CI: a Release pull request runs the release check, not the full suite (#238)
+
 ## v0.5.6rc9 (2026-12-25)
 
 - packaging: omnipython-audioinstruments names its repository, so About lists it (#236)
