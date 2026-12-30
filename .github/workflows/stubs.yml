@@ -9,12 +9,14 @@ on:
     branches: [main]
     paths:
       - 'lib/**'
+      - 'requirements.txt'
       - 'tools/check_stubs.py'
       - 'tools/stubs/**'
       - '.github/workflows/stubs.yml'
   pull_request:
     paths:
       - 'lib/**'
+      - 'requirements.txt'
       - 'tools/check_stubs.py'
       - 'tools/stubs/**'
       - '.github/workflows/stubs.yml'
@@ -34,7 +36,5 @@ jobs:
           python-version: '3.13'
       # stubtest imports the package, which needs audiodsp; its published wheel carries
       # the compiled modules and its own stubs.
-      - run: >
-          python -m pip install mypy
-          "omnipython>=0.10.0" "omnipython-audiodsp>=0.7.0" numpy
+      - run: python -m pip install -r requirements.txt mypy
       - run: python tools/check_stubs.py

@@ -33,6 +33,17 @@ permissions:
   contents: read
 
 jobs:
+  dependency-floors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q packaging
+      - run: python tools/dependency_floors.py --check
+
   release:
     uses: PyDevices/.github/.github/workflows/reusable-release-pr-check.yml@publishing-v37
     with:
@@ -72,7 +83,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: |
+            pyproject.toml
+            requirements.txt
 
       # A floor: the newest audiodsp on PyPI at or above it, so pip never settles
       # for the 0.0.1 placeholder that once held the name.
@@ -80,7 +93,7 @@ jobs:
         if: steps.scope.outputs.nothing != 'true'
         run: |
           python -m pip install -q \
-            "omnipython>=0.10.0" "omnipython-audiodsp>=0.7.0" numpy pytest pytest-xdist ruff==0.17.1
+            -r requirements.txt pytest pytest-xdist ruff==0.17.1
           python -m pip list 2>/dev/null | grep -iE "^(omnipython|omnipython-audiodsp|numpy|pytest|pytest-xdist|ruff) "
 
       - name: Lint

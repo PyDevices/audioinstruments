@@ -1,0 +1,4 @@
+# Runtime requirements for pip and the package metadata.
+numpy>=1.20
+omnipython>=0.10.0
+omnipython-audiodsp>=0.7.0

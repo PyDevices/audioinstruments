@@ -42,8 +42,8 @@ How a file is mapped:
   reaches what the new rows name: the instrument, the modules, its trait
   check, and the tests that go through every module or instrument. A row
   removed or edited, or any other change in the file, is the old rule.
-- Everything is checked when ``pyproject.toml``, ``ci.yml`` or this tool
-  changed, when a file under ``lib/`` or ``tools/`` or ``tests/`` was
+- Everything is checked when ``pyproject.toml``, ``requirements.txt``,
+  ``ci.yml`` or this tool changed, when a file under ``lib/`` or ``tools/`` or ``tests/`` was
   deleted, or when a file there that is not python, a type stub or a trait file
   changed. A stub is read by tools/check_stubs.py and its Stubs workflow, not by the tests.
 - ``tests/mpy/`` is not pytest's: the ``mpy`` job in ci.yml builds a unix
@@ -71,6 +71,7 @@ GRAPH_DIRS = ("lib", "tests", "tools", "examples")
 #: A change to any of these checks the whole repo.
 FULL_FILES = (
     "pyproject.toml",
+    "requirements.txt",
     "tools/ci_scope.py",
     "tests/test_ci_scope.py",
     ".github/workflows/ci.yml",
