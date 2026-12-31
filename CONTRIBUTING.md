@@ -12,7 +12,7 @@ CPython, in a venv with audiodsp installed from PyPI:
 
     uv venv --seed --python 3.12 .venv
     uv pip install --python .venv/bin/python \
-        "omnipython-audiodsp>=0.7.0" "omnipython>=0.10.0" pytest pytest-xdist ruff numpy
+        -r requirements.txt pytest pytest-xdist ruff
     .venv/bin/python -m pytest -q -n auto
 
 `-n auto` spreads the tests over every core; the whole suite takes a few
@@ -169,3 +169,15 @@ regeneration would change anything in a face but that version line, so change
 an instrument's metadata and run `python tools/make_faces.py` in the pull
 request that changes it. The merge tags `vX.Y.Z` and publishes to PyPI; a
 final also goes to MIP.
+
+For a floor change on its own, edit `requirements.txt` and run
+`python tools/dependency_floors.py --write` with `packaging` installed.
+Commit the requirements, package metadata and install guide together.
+CI checks that they agree. The docs build and MicroPython CI use their
+own exact build pins.
+
+To change floors in a release pull request, pass a space-separated list of
+`package=version` values in the optional `floors` field of Prepare release.
+For example, pass `-f 'floors=omnipython-audiodsp=0.7.1'` to raise the audiodsp
+floor when that version is available. Add `-f dry_run=true` to rehearse the
+change with face generation before opening the pull request.

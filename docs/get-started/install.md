@@ -12,7 +12,7 @@ from `omnipython-audiodsp`.
 ```sh
 git clone https://github.com/PyDevices/audioinstruments && cd audioinstruments
 uv venv --seed --python 3.12 .venv
-uv pip install --python .venv/bin/python "omnipython>=0.10.0" "omnipython-audiodsp>=0.7.0" numpy
+uv pip install --python .venv/bin/python -r requirements.txt
 ```
 
 Run your programs from the checkout with `PYTHONPATH=lib`, so
@@ -20,9 +20,13 @@ Run your programs from the checkout with `PYTHONPATH=lib`, so
 
 ## On a MicroPython-compatible board
 
+<!-- Begin generated firmware floors -->
 Use OmniPython 0.10.0 or later for `audiodev.pump`. The firmware needs
 ulab and audiodsp 0.7.0 or later, with `audiocomponent` and
-`audiograph`. `manifest.py` in the repository root freezes the instruments and the rack under them: name it as
+`audiograph`.
+<!-- End generated firmware floors -->
+
+`manifest.py` in the repository root freezes the instruments and the rack under them: name it as
 `FROZEN_MANIFEST` in a unix-port build, or add this directory to a firmware
 build's module list. [How it works](../how-it-works/index.md) says what each
 module is for.
