@@ -1,0 +1,24 @@
+name: Dependency bounds
+
+on:
+  pull_request:
+    paths:
+      - pyproject.toml
+      - requirements.txt
+      - dependency-floors.json
+      - .github/workflows/dependency-bounds.yml
+  schedule:
+    - cron: "27 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-bounds:
+    # Switch this ref to the publishing tag before merging.
+    uses: PyDevices/.github/.github/workflows/reusable-dependency-bounds.yml@w031/dependency-bounds
+    with:
+      python-version: "3.12"
+      install-target: ".[dev]"
+      test-command: python -m pytest -q -n auto --durations=20
