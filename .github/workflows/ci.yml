@@ -45,7 +45,7 @@ jobs:
       - run: python tools/dependency_floors.py --check
 
   release:
-    uses: PyDevices/.github/.github/workflows/reusable-release-pr-check.yml@publishing-v37
+    uses: PyDevices/.github/.github/workflows/reusable-release-pr-check.yml@publishing-v42
     with:
       release-files: |
         lib/audioinstruments/*.py
