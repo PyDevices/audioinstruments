@@ -23,7 +23,22 @@ permissions:
   id-token: write
 
 jobs:
+  check-release-ref:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Match the dispatch ref to the requested release tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TAG: ${{ inputs.release-ref }}
+        run: |
+          if [[ -z "$RELEASE_TAG" || "$GITHUB_REF" != "refs/tags/$RELEASE_TAG" ]]; then
+            echo "::error::Select the requested release tag in Run workflow and enter the same tag in the input."
+            exit 1
+          fi
+
   gates:
+    needs: check-release-ref
     # Everything CI checks, on the tagged commit: a release must not ship
     # what CI would not pass.
     runs-on: ubuntu-latest
