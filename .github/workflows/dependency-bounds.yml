@@ -17,7 +17,7 @@ permissions:
 jobs:
   dependency-bounds:
     # Switch this ref to the publishing tag before merging.
-    uses: PyDevices/.github/.github/workflows/reusable-dependency-bounds.yml@w031/dependency-bounds
+    uses: PyDevices/.github/.github/workflows/reusable-dependency-bounds.yml@publishing-v42
     with:
       python-version: "3.12"
       install-target: ".[dev]"
