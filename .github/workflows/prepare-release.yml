@@ -62,7 +62,7 @@ jobs:
   release-pr:
     needs: validate
     if: ${{ !inputs.dry_run }}
-    uses: PyDevices/.github/.github/workflows/reusable-prepare-release-pr.yml@publishing-v43
+    uses: PyDevices/.github/.github/workflows/reusable-prepare-release-pr.yml@publishing-v44
     with:
       version: ${{ inputs.version }}
     secrets: inherit
